@@ -826,6 +826,7 @@ public class VentasController : Controller
     /// pendiente de unificar en un endpoint/servicio compartido con el equipo de Inventario.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateProduct(Product product, IFormFile? ImagenArchivo, List<IFormFile>? ImagenesAdicionales)
     {
@@ -906,6 +907,7 @@ public class VentasController : Controller
     /// NOTA DE ARQUITECTURA (Sección 4.7): Duplicación documentada para futura unificación con el equipo de Inventario.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditProduct(Product product, IFormFile? ImagenArchivo, List<IFormFile>? ImagenesAdicionales)
     {
@@ -1036,6 +1038,7 @@ public class VentasController : Controller
     /// Elimina una foto adicional de un producto por su id.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteProductImage(int id)
     {
@@ -1061,6 +1064,7 @@ public class VentasController : Controller
     /// NOTA DE ARQUITECTURA (Sección 4.7): Duplicación documentada para futura unificación con el equipo de Inventario.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteProduct(int id)
     {
@@ -1109,6 +1113,7 @@ public class VentasController : Controller
     /// NOTA DE ARQUITECTURA (Sección 4.7): Duplicación documentada para futura unificación con el equipo de Inventario.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleProductStatus(int id)
     {
@@ -1146,6 +1151,7 @@ public class VentasController : Controller
     /// NOTA DE ARQUITECTURA (Sección 4.7): Duplicación documentada para futura unificación con el equipo de Inventario.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BulkToggleStatus([FromBody] BulkToggleRequest request)
     {
@@ -1182,6 +1188,7 @@ public class VentasController : Controller
     /// NOTA DE ARQUITECTURA (Sección 4.7): Duplicación documentada para futura unificación con el equipo de Inventario.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateMovement(InventoryMovement movement)
     {

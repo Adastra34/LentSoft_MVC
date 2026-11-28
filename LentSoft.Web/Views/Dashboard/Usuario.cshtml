@@ -248,7 +248,7 @@
                                                         <span data-i18n="user.orders.placedon">Realizado el:</span> @pedido.FechaPedido.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
                                                     </p>
                                                     <p style="color: var(--gray-600); font-size: 0.85rem; margin: 0.2rem 0 0 0;">
-                                                        <span data-i18n="user.orders.total">Total:</span> <strong style="color: var(--purple-700); font-size: 0.95rem;">@pedido.Total.ToString("C")</strong>
+                                                        <span data-i18n="user.orders.total">Total:</span> <strong style="color: var(--purple-700); font-size: 0.95rem;">@pedido.Total.ToString("C2")</strong>
                                                     </p>
                                                 </div>
 
@@ -348,8 +348,8 @@
                                                                         @(item.Product != null ? item.Product.Nombre : "Producto #" + item.ProductId)
                                                                     </td>
                                                                     <td style="padding: 0.5rem; text-align: center; color: var(--gray-700);">@item.Cantidad</td>
-                                                                    <td style="padding: 0.5rem; text-align: right; color: var(--gray-700);">@item.PrecioUnitario.ToString("C")</td>
-                                                                    <td style="padding: 0.5rem; text-align: right; color: var(--purple-800); font-weight: 700;">@((item.Cantidad * item.PrecioUnitario).ToString("C"))</td>
+                                                                    <td style="padding: 0.5rem; text-align: right; color: var(--gray-700);">@item.PrecioUnitario.ToString("C2")</td>
+                                                                    <td style="padding: 0.5rem; text-align: right; color: var(--purple-800); font-weight: 700;">@((item.Cantidad * item.PrecioUnitario).ToString("C2"))</td>
                                                                 </tr>
                                                             }
                                                         </tbody>

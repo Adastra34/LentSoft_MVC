@@ -59,7 +59,7 @@
                                 <span data-i18n-product-name="@item.Product.Nombre">@item.Product.Nombre</span> <span style="color: var(--gray-400); font-weight: 400; margin-left: 0.25rem;">x @item.Cantidad</span>
                             </span>
                             <span style="font-weight: 700; color: var(--purple-700);">
-                                @item.Subtotal.ToString("C")
+                                @item.Subtotal.ToString("C2")
                             </span>
                         </div>
                     }
@@ -67,7 +67,7 @@
 
                 <div style="display: flex; justify-content: space-between; border-top: 1.5px solid var(--gray-100); padding-top: 1rem; margin-top: 1rem; font-size: 1rem;">
                     <strong style="color: var(--purple-900);">Total Pagado</strong>
-                    <strong style="color: var(--purple-700); font-size: 1.15rem;">@Model.Total.ToString("C")</strong>
+                    <strong style="color: var(--purple-700); font-size: 1.15rem;">@Model.Total.ToString("C2")</strong>
                 </div>
             </div>
 

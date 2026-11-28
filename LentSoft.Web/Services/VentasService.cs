@@ -105,7 +105,12 @@ public class VentasService : IVentasService
             .Where(o => o.Activo && o.Estado != "cancelado")
             .CountAsync();
 
-        var ticketPromedio = totalVentasConteo > 0 ? Math.Round(ventasDelMes / totalVentasConteo, 2) : 0m;
+        var pedidosDelMesConteo = await _context.Orders
+            .AsNoTracking()
+            .Where(o => o.Activo && o.Estado != "cancelado" && o.FechaPedido >= inicioMes)
+            .CountAsync();
+
+        var ticketPromedio = pedidosDelMesConteo > 0 ? Math.Round(ventasDelMes / pedidosDelMesConteo, 2) : 0m;
 
         var (facturasList, facturasTotalCount) = await _invoiceService.GetAllAsync(searchTerm, page, pageSize);
         var pedidosDisponibles = await _invoiceService.GetOrdersAvailableForInvoicingAsync();

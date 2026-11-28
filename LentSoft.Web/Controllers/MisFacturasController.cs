@@ -198,21 +198,19 @@ public class MisFacturasController : Controller
             RangoAutorizadoHasta = data.RangoAutorizadoHasta,
             Items = data.Items.Select(item =>
             {
-                var subtotalItem = item.PrecioUnitario * item.Cantidad;
-                var baseUnit = item.PorcentajeIva > 0
-                    ? item.PrecioUnitario / (1m + (item.PorcentajeIva / 100m))
-                    : item.PrecioUnitario;
-                var baseTotal = baseUnit * item.Cantidad;
-                var valorIva = subtotalItem - baseTotal;
+                var desglose = FacturaCalculo.DesglosarLinea(item.PrecioUnitario, item.Cantidad, item.PorcentajeIva);
+                var precioUnitarioBase = item.Cantidad > 0
+                    ? Math.Round(desglose.BaseLinea / item.Cantidad, 2, MidpointRounding.AwayFromZero)
+                    : 0m;
 
                 return new FacturaDetalleItemViewModel
                 {
                     ProductoNombre = item.ProductoNombre,
                     Cantidad = item.Cantidad,
-                    PrecioUnitarioBase = Math.Round(baseUnit, 2),
+                    PrecioUnitarioBase = precioUnitarioBase,
                     PorcentajeIva = item.PorcentajeIva,
-                    ValorIva = Math.Round(valorIva, 2),
-                    Subtotal = Math.Round(subtotalItem, 2)
+                    ValorIva = desglose.IvaLinea,
+                    Subtotal = desglose.TotalLinea
                 };
             }).ToList()
         };

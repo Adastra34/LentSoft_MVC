@@ -347,7 +347,7 @@ function actualizarInfoFactura(selectElem) {
 
     document.getElementById('facturaModalCliente').innerText = cliente;
     document.getElementById('facturaModalMetodo').innerText = metodo;
-    document.getElementById('facturaModalTotal').innerText = 'COP $' + total.toLocaleString('es-CO');
+    document.getElementById('facturaModalTotal').innerText = 'COP $' + total.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function confirmDeleteInvoice(id, numero, btnElem) {
@@ -544,7 +544,7 @@ function recalcularTotalPedidoModal(precioInputId, qtyInputId, totalInputId) {
     const totalEl = document.getElementById(totalInputId);
     if (totalEl) {
         const total = Math.max(0, precio * Math.max(0, cant));
-        totalEl.value = 'COP $' + Math.round(total).toLocaleString('es-CO');
+        totalEl.value = 'COP $' + total.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 }
 
@@ -1318,9 +1318,9 @@ function renderSaleItems() {
             <tr style="border-bottom: 1px solid var(--purple-100);">
                 <td style="padding: 0.5rem 0.75rem; font-weight: 600; color: var(--purple-900);">${item.nombre}</td>
                 <td style="padding: 0.5rem; text-align: center;">${item.cantidad}</td>
-                <td style="padding: 0.5rem; text-align: right;">COP $${Math.round(item.precioUnitario).toLocaleString('es-CO')}</td>
+                <td style="padding: 0.5rem; text-align: right;">COP $${item.precioUnitario.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 <td style="padding: 0.5rem; text-align: center;"><span style="background: var(--purple-100); color: var(--purple-800); padding: 0.15rem 0.45rem; border-radius: 0.25rem; font-weight: 700; font-size: 0.75rem;">${item.ivaPercent}%</span></td>
-                <td style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 700;">COP $${Math.round(item.subtotal).toLocaleString('es-CO')}</td>
+                <td style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 700;">COP $${item.subtotal.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 <td style="padding: 0.5rem; text-align: center;">
                     <button type="button" onclick="removeSaleItem(${idx})" style="background: none; border: none; color: var(--error); cursor: pointer; font-size: 1rem; font-weight: bold;">&times;</button>
                 </td>
@@ -1346,8 +1346,8 @@ function calculateSaleTotals() {
     const totalDisplay = document.getElementById('totalDisplay');
     const jsonInput = document.getElementById('saleItemsJson');
 
-    if (subtotalDisplay) subtotalDisplay.value = 'COP $' + Math.round(subtotalSum).toLocaleString('es-CO');
-    if (totalDisplay) totalDisplay.value = 'COP $' + Math.round(totalFinal).toLocaleString('es-CO');
+    if (subtotalDisplay) subtotalDisplay.value = 'COP $' + subtotalSum.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (totalDisplay) totalDisplay.value = 'COP $' + totalFinal.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (jsonInput) jsonInput.value = JSON.stringify(saleItems.map(i => ({ productId: i.productId, cantidad: i.cantidad })));
 }
 

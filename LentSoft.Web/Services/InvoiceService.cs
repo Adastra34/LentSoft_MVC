@@ -141,32 +141,27 @@ public class InvoiceService : IInvoiceService
             }
         }
 
-        // 6. Calcular Subtotal e Impuestos SIEMPRE por ítem con PorcentajeIva del producto
-        decimal calcSubtotal = 0;
-        decimal calcImpuestos = 0;
+        // 6. Calcular Subtotal e Impuestos SIEMPRE por ítem con PorcentajeIva del producto usando FacturaCalculo
+        invoice.Total = order.Total;
 
         if (order.OrderItems != null && order.OrderItems.Any())
         {
+            decimal sumaBase = 0m;
             foreach (var item in order.OrderItems)
             {
                 var rate = item.Product != null && item.Product.PorcentajeIva >= 0 ? item.Product.PorcentajeIva : 19.00m;
-                var itemTotal = item.Subtotal > 0 ? item.Subtotal : (item.PrecioUnitario * item.Cantidad);
-                var baseTotal = rate > 0 ? (itemTotal / (1m + (rate / 100m))) : itemTotal;
-                var ivaTotal = itemTotal - baseTotal;
-
-                calcSubtotal += baseTotal;
-                calcImpuestos += ivaTotal;
+                var desglose = FacturaCalculo.DesglosarLinea(item.PrecioUnitario, item.Cantidad, rate);
+                sumaBase += desglose.BaseLinea;
             }
+
+            invoice.Subtotal = sumaBase;
+            invoice.Impuestos = invoice.Total - invoice.Subtotal;
         }
         else
         {
-            calcSubtotal = Math.Round(order.Total / 1.19m, 2);
-            calcImpuestos = order.Total - calcSubtotal;
+            invoice.Subtotal = Math.Round(order.Total / 1.19m, 2, MidpointRounding.AwayFromZero);
+            invoice.Impuestos = invoice.Total - invoice.Subtotal;
         }
-
-        invoice.Total = order.Total;
-        invoice.Subtotal = Math.Round(calcSubtotal, 2);
-        invoice.Impuestos = Math.Round(calcImpuestos, 2);
 
         if (invoice.FechaEmision == default)
         {
