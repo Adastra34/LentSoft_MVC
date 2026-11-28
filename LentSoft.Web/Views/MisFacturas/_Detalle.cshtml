@@ -97,9 +97,9 @@
                             <tr style="border-top: 1px solid var(--purple-100);">
                                 <td style="padding: 0.6rem 0.75rem; font-weight: 600; color: var(--purple-900);">@item.ProductoNombre</td>
                                 <td style="padding: 0.6rem 0.75rem; text-align: center;">@item.Cantidad</td>
-                                <td style="padding: 0.6rem 0.75rem; text-align: right;">@item.PrecioUnitarioBase.ToString("C")</td>
-                                <td style="padding: 0.6rem 0.75rem; text-align: right;">(@item.PorcentajeIva.ToString("0.#")%) @item.ValorIva.ToString("C")</td>
-                                <td style="padding: 0.6rem 0.75rem; text-align: right; font-weight: 700; color: var(--purple-800);">@item.Subtotal.ToString("C")</td>
+                                <td style="padding: 0.6rem 0.75rem; text-align: right;">@item.PrecioUnitarioBase.ToString("C2")</td>
+                                <td style="padding: 0.6rem 0.75rem; text-align: right;">(@item.PorcentajeIva.ToString("0.#")%) @item.ValorIva.ToString("C2")</td>
+                                <td style="padding: 0.6rem 0.75rem; text-align: right; font-weight: 700; color: var(--purple-800);">@item.Subtotal.ToString("C2")</td>
                             </tr>
                         }
                     }
@@ -121,15 +121,15 @@
         <div style="min-width: 260px; background-color: var(--purple-50); border: 1px solid var(--purple-200); border-radius: 0.5rem; padding: 0.85rem 1rem; font-size: 0.88rem;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
                 <span style="color: var(--gray-700);">Subtotal Gravado:</span>
-                <strong>@Model.Subtotal.ToString("C")</strong>
+                <strong>@Model.Subtotal.ToString("C2")</strong>
             </div>
             <div style="display: flex; justify-content: space-between; margin-bottom: 0.45rem;">
                 <span style="color: var(--gray-700);">Impuestos (IVA):</span>
-                <strong>@Model.Impuestos.ToString("C")</strong>
+                <strong>@Model.Impuestos.ToString("C2")</strong>
             </div>
             <div style="display: flex; justify-content: space-between; padding-top: 0.45rem; border-top: 1px solid var(--purple-200); font-size: 1rem; color: var(--purple-900);">
                 <strong>Total Factura:</strong>
-                <strong>@Model.Total.ToString("C")</strong>
+                <strong>@Model.Total.ToString("C2")</strong>
             </div>
         </div>
     </div>

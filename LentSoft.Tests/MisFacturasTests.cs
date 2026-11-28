@@ -216,7 +216,7 @@ public class MisFacturasTests : IDisposable
     }
 
     [Fact]
-    public async Task ConfirmarPago_SiFallaFacturacion_NoCancelaLaCompraYRegistraError()
+    public async Task ConfirmarPago_SiFallaFacturacion_RevierteTransaccionYNoCreaPedidoNiFactura()
     {
         var product = new Product
         {
@@ -283,10 +283,14 @@ public class MisFacturasTests : IDisposable
 
         var result = await controller.ConfirmarPago(model);
 
-        var redirect = Assert.IsType<RedirectToActionResult>(result);
-        Assert.Equal("Confirmacion", redirect.ActionName);
-        Assert.True(await _context.Orders.AnyAsync(o => o.UserId == _usuarioA.Id && o.Total == 180000m));
-        Assert.True(recordingLogger.ErrorLogged);
+        var viewResult = Assert.IsType<ViewResult>(result);
+        Assert.Equal("Index", viewResult.ViewName);
+        Assert.False(await _context.Orders.AnyAsync(o => o.UserId == _usuarioA.Id));
+        Assert.False(await _context.Invoices.AnyAsync());
+        var prodEnBd = await _context.Products.FindAsync(product.Id);
+        Assert.NotNull(prodEnBd);
+        Assert.Equal(5, prodEnBd!.Stock);
+        Assert.True(controller.ModelState.ErrorCount > 0);
     }
 
     [Fact]

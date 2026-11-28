@@ -169,24 +169,25 @@ public class PdfInvoiceService : IPdfInvoiceService
                     {
                         var prodName = item.Product?.Nombre ?? $"Producto #{item.ProductId}";
                         var ivaRate = item.Product != null && item.Product.PorcentajeIva >= 0 ? item.Product.PorcentajeIva : 19.00m;
-                        var baseUnit = ivaRate > 0 ? (item.PrecioUnitario / (1m + (ivaRate / 100m))) : item.PrecioUnitario;
-                        var itemSubtotalBase = baseUnit * item.Cantidad;
-                        var itemIva = item.Subtotal - itemSubtotalBase;
+                        var desglose = FacturaCalculo.DesglosarLinea(item.PrecioUnitario, item.Cantidad, ivaRate);
+                        var baseUnit = item.Cantidad > 0 ? Math.Round(desglose.BaseLinea / item.Cantidad, 2, MidpointRounding.AwayFromZero) : 0m;
+                        var itemIva = desglose.IvaLinea;
+                        var itemSubtotal = desglose.TotalLinea;
 
                         table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).Text(prodName);
                         table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text(item.Cantidad.ToString());
-                        table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text($"COP ${baseUnit:N0}");
-                        table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text($"({ivaRate:0.#}%) COP ${itemIva:N0}");
-                        table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text($"COP ${item.Subtotal:N0}");
+                        table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text(FacturaCalculo.FormatearCop(baseUnit));
+                        table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text($"({ivaRate:0.#}%) {FacturaCalculo.FormatearCop(itemIva)}");
+                        table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text(FacturaCalculo.FormatearCop(itemSubtotal));
                     }
                 }
                 else
                 {
                     table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).Text("Lentes de contacto / Monturas de Optometría");
                     table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text("1");
-                    table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text($"COP ${invoice.Subtotal:N0}");
-                    table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text($"COP ${invoice.Impuestos:N0}");
-                    table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text($"COP ${invoice.Total:N0}");
+                    table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text(FacturaCalculo.FormatearCop(invoice.Subtotal));
+                    table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text(FacturaCalculo.FormatearCop(invoice.Impuestos));
+                    table.Cell().BorderBottom(1).BorderColor("#F3E8FF").Padding(5).AlignRight().Text(FacturaCalculo.FormatearCop(invoice.Total));
                 }
             });
 
@@ -196,17 +197,17 @@ public class PdfInvoiceService : IPdfInvoiceService
                 totCol.Item().Row(r =>
                 {
                     r.ConstantItem(150).Text("Subtotal Gravado:").AlignRight();
-                    r.ConstantItem(110).Text($"COP ${invoice.Subtotal:N0}").Bold().AlignRight();
+                    r.ConstantItem(110).Text(FacturaCalculo.FormatearCop(invoice.Subtotal)).Bold().AlignRight();
                 });
                 totCol.Item().Row(r =>
                 {
                     r.ConstantItem(150).Text("Total IVA (Discrim.):").AlignRight();
-                    r.ConstantItem(110).Text($"COP ${invoice.Impuestos:N0}").Bold().AlignRight();
+                    r.ConstantItem(110).Text(FacturaCalculo.FormatearCop(invoice.Impuestos)).Bold().AlignRight();
                 });
                 totCol.Item().Row(r =>
                 {
                     r.ConstantItem(150).Text("TOTAL FACTURA:").FontSize(11).Bold().FontColor("#4C1D95").AlignRight();
-                    r.ConstantItem(110).Text($"COP ${invoice.Total:N0}").FontSize(11).Bold().FontColor("#4C1D95").AlignRight();
+                    r.ConstantItem(110).Text(FacturaCalculo.FormatearCop(invoice.Total)).FontSize(11).Bold().FontColor("#4C1D95").AlignRight();
                 });
 
                 if (string.Equals(invoice.Estado, "parcial", StringComparison.OrdinalIgnoreCase))
@@ -217,12 +218,12 @@ public class PdfInvoiceService : IPdfInvoiceService
                     totCol.Item().PaddingTop(4).Row(r =>
                     {
                         r.ConstantItem(150).Text("Total Abonado:").FontColor("#16A34A").Bold().AlignRight();
-                        r.ConstantItem(110).Text($"COP ${montoAbonado:N0}").FontColor("#16A34A").Bold().AlignRight();
+                        r.ConstantItem(110).Text(FacturaCalculo.FormatearCop(montoAbonado)).FontColor("#16A34A").Bold().AlignRight();
                     });
                     totCol.Item().Row(r =>
                     {
                         r.ConstantItem(150).Text("Saldo Pendiente:").FontColor("#DC2626").Bold().AlignRight();
-                        r.ConstantItem(110).Text($"COP ${saldoPendiente:N0}").FontColor("#DC2626").Bold().AlignRight();
+                        r.ConstantItem(110).Text(FacturaCalculo.FormatearCop(saldoPendiente)).FontColor("#DC2626").Bold().AlignRight();
                     });
                 }
             });
