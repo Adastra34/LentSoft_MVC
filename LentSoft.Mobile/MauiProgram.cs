@@ -44,7 +44,7 @@ public static class MauiProgram
         {
             baseUrl = (DeviceInfo.DeviceType == DeviceType.Virtual)
                 ? "http://10.0.2.2:5000/"
-                : "http://172.16.6.121:5000/";
+                : "https://lentsoft.dpdns.org/";
         }
         else
         {
