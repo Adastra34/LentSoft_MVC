@@ -35,3 +35,6 @@ publish/
 # App_Data (JSON stores)
 App_Data/
 LentSoft.Web/App_Data/
+
+# Descargas locales (se copian manualmente al servidor)
+LentSoft.Web/wwwroot/downloads/*.apk

@@ -268,6 +268,7 @@ app.UseResponseCompression();
 var contentTypeProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
 contentTypeProvider.Mappings[".wasm"] = "application/wasm";
 contentTypeProvider.Mappings[".task"] = "application/octet-stream";
+contentTypeProvider.Mappings[".apk"] = "application/vnd.android.package-archive";
 
 app.UseStaticFiles(new StaticFileOptions
 {
