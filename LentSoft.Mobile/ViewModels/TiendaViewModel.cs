@@ -28,6 +28,15 @@ public partial class TiendaViewModel : ObservableObject
     private bool _isRefreshing;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
+    private bool _hasError;
+
+    [ObservableProperty]
+    private string? _errorMessage;
+
+    public bool ShowEmptyState => !HasError && Products.Count == 0;
+
+    [ObservableProperty]
     private ProductDto? _selectedProduct;
 
     [ObservableProperty]
@@ -268,6 +277,8 @@ public partial class TiendaViewModel : ObservableObject
         try
         {
             IsBusy = true;
+            ErrorMessage = null;
+            HasError = false;
             Products.Clear();
 
             string? catQuery = SelectedCategory.Equals("Todas", StringComparison.OrdinalIgnoreCase) ? null : SelectedCategory;
@@ -278,13 +289,21 @@ public partial class TiendaViewModel : ObservableObject
                 Products.Add(p);
             }
         }
-        catch
+        catch (ApiUnavailableException ex)
         {
+            ErrorMessage = ex.Message;
+            HasError = true;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+            HasError = true;
         }
         finally
         {
             IsBusy = false;
             IsRefreshing = false;
+            OnPropertyChanged(nameof(ShowEmptyState));
         }
     }
 

@@ -10,6 +10,7 @@ namespace LentSoft.Mobile.ViewModels;
 public partial class AgendarCitaViewModel : ObservableObject
 {
     private readonly IApiService _apiService;
+    private readonly ILocalizationService _locService;
 
     public ObservableCollection<string> Servicios { get; } = new()
     {
@@ -85,10 +86,28 @@ public partial class AgendarCitaViewModel : ObservableObject
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool IsNotBusy => !IsBusy;
 
-    public AgendarCitaViewModel(IApiService apiService)
+    public AgendarCitaViewModel(IApiService apiService, ILocalizationService locService)
     {
         _apiService = apiService;
+        _locService = locService;
         InitializeDates();
+        UpdateTitles();
+    }
+
+    private void UpdateTitles()
+    {
+        if (IsRescheduling && CitaId > 0)
+        {
+            PageTitle = _locService.GetString("Agendar_ReprogramarTitulo");
+            PageSubtitle = _locService.GetString("Agendar_ReprogramarSubtitulo");
+            ConfirmButtonText = _locService.GetString("Agendar_BotonReprogramar");
+        }
+        else
+        {
+            PageTitle = _locService.GetString("Agendar_Titulo");
+            PageSubtitle = _locService.GetString("Agendar_Subtitulo");
+            ConfirmButtonText = _locService.GetString("Agendar_Boton");
+        }
     }
 
     private void InitializeDates()
@@ -184,18 +203,13 @@ public partial class AgendarCitaViewModel : ObservableObject
         {
             CitaId = id;
             IsRescheduling = true;
-            PageTitle = "Reprogramar Cita";
-            PageSubtitle = "Selecciona la nueva fecha y hora para tu atención";
-            ConfirmButtonText = "Confirmar Nueva Fecha";
         }
         else
         {
             CitaId = 0;
             IsRescheduling = false;
-            PageTitle = "Agendar Cita Médica";
-            PageSubtitle = "Selecciona el servicio y fecha deseada";
-            ConfirmButtonText = "Confirmar y Agendar Cita";
         }
+        UpdateTitles();
         UpdateValidationHints();
     }
 
@@ -281,19 +295,27 @@ public partial class AgendarCitaViewModel : ObservableObject
             {
                 var result = await _apiService.RescheduleAppointmentAsync(CitaId, fechaHora);
 
+                string successMsg = _locService.CurrentLanguage == "EN"
+                    ? $"Your appointment has been successfully rescheduled for {fechaHora:MM/dd/yyyy hh:mm tt}."
+                    : $"Tu cita ha sido reprogramada exitosamente para el {fechaHora:dd/MM/yyyy hh:mm tt}.";
+
                 await Shell.Current.DisplayAlert(
-                    "¡Cita Reprogramada!",
-                    $"Tu cita ha sido reprogramada exitosamente para el {fechaHora:dd/MM/yyyy hh:mm tt}.",
-                    "Aceptar");
+                    _locService.GetString("Agendar_ReprogramadaTitulo"),
+                    successMsg,
+                    _locService.GetString("Accept"));
             }
             else
             {
                 var result = await _apiService.CreateAppointmentAsync(SelectedServicio, fechaHora, Notas);
 
+                string successMsg = _locService.CurrentLanguage == "EN"
+                    ? $"Your appointment for {SelectedServicio} was successfully scheduled for {fechaHora:MM/dd/yyyy hh:mm tt}."
+                    : $"Tu cita para {SelectedServicio} fue programada exitosamente para el {fechaHora:dd/MM/yyyy hh:mm tt}.";
+
                 await Shell.Current.DisplayAlert(
-                    "¡Cita Agendada!",
-                    $"Tu cita para {SelectedServicio} fue programada exitosamente para el {fechaHora:dd/MM/yyyy hh:mm tt}.",
-                    "Aceptar");
+                    _locService.GetString("Agendar_ExitoTitulo"),
+                    successMsg,
+                    _locService.GetString("Accept"));
             }
 
             CitaIdStr = null;
@@ -305,7 +327,10 @@ public partial class AgendarCitaViewModel : ObservableObject
         catch (Exception ex)
         {
             ErrorMessage = ex.Message;
-            await Shell.Current.DisplayAlert("Error", ex.Message, "Aceptar");
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Error"),
+                ex.Message,
+                _locService.GetString("Accept"));
         }
         finally
         {

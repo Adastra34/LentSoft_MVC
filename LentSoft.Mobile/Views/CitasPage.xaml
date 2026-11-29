@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:LentSoft.Mobile.ViewModels"
              xmlns:models="clr-namespace:LentSoft.Mobile.Models"
+             xmlns:services="clr-namespace:LentSoft.Mobile.Services"
              x:Class="LentSoft.Mobile.Views.CitasPage"
              x:DataType="vm:CitasViewModel"
              Shell.NavBarIsVisible="False"
@@ -37,11 +38,11 @@
                         </Ellipse>
 
                         <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                            <Label Text="Citas y Consulta"
+                            <Label Text="{Binding [Citas_Titulo], Source={x:Static services:LocalizationService.Instance}}"
                                    FontSize="22"
                                    FontAttributes="Bold"
                                    TextColor="White"/>
-                            <Label Text="Atención clínica con optómetra"
+                            <Label Text="{Binding [Citas_Subtitulo], Source={x:Static services:LocalizationService.Instance}}"
                                    FontSize="13"
                                    TextColor="{StaticResource Line}"/>
                         </VerticalStackLayout>
@@ -50,9 +51,40 @@
 
                 <VerticalStackLayout Spacing="16" Padding="16,0,16,0">
 
+                    <!-- Error Banner with Retry Button -->
+                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource CoralLight}, Dark=#3D1B1B}"
+                            Stroke="{StaticResource Coral}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="14,10"
+                            IsVisible="{Binding HasError}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{Binding [ErrorTitle], Source={x:Static services:LocalizationService.Instance}}"
+                                       FontSize="13"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource Coral}"/>
+                                <Label Text="{Binding ErrorMessage}"
+                                       FontSize="12"
+                                       TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1"
+                                    Text="{Binding [Retry], Source={x:Static services:LocalizationService.Instance}}"
+                                    Command="{Binding LoadAppointmentsCommand}"
+                                    BackgroundColor="{StaticResource Coral}"
+                                    TextColor="White"
+                                    FontAttributes="Bold"
+                                    FontSize="12"
+                                    CornerRadius="8"
+                                    HeightRequest="36"
+                                    Padding="12,0"
+                                    VerticalOptions="Center"/>
+                        </Grid>
+                    </Border>
+
                     <!-- TARJETA DESTACADA: Próxima Cita (borde morado) -->
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="PRÓXIMA CITA"
+                        <Label Text="{Binding [Citas_ProximaCitaHeader], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="12"
                                FontAttributes="Bold"
                                TextColor="{StaticResource Purple}"/>
@@ -104,7 +136,7 @@
 
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                                     <Button Grid.Column="0"
-                                            Text="Reprogramar"
+                                            Text="{Binding [Citas_Reprogramar], Source={x:Static services:LocalizationService.Instance}}"
                                             ImageSource="icon_refresh_purple.svg"
                                             Command="{Binding ReprogramarProximaCitaCommand}"
                                             BackgroundColor="{StaticResource PurpleLight}"
@@ -116,7 +148,7 @@
                                             Padding="0"/>
 
                                     <Button Grid.Column="1"
-                                            Text="Cancelar"
+                                            Text="{Binding [Citas_Cancelar], Source={x:Static services:LocalizationService.Instance}}"
                                             ImageSource="icon_x_circle_red.svg"
                                             Command="{Binding CancelarProximaCitaCommand}"
                                             BackgroundColor="{StaticResource CoralLight}"
@@ -134,11 +166,11 @@
                         <Border Style="{StaticResource LentSoftCard}"
                                 IsVisible="{Binding NoProximaCita}">
                             <VerticalStackLayout Spacing="6" Padding="10">
-                                <Label Text="No tienes citas pendientes"
+                                <Label Text="{Binding [Citas_SinProxima], Source={x:Static services:LocalizationService.Instance}}"
                                        FontSize="14"
                                        FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
-                                <Label Text="Programa tu examen visual o control con nuestro equipo de optometría."
+                                <Label Text="{Binding [Citas_SinProximaDesc], Source={x:Static services:LocalizationService.Instance}}"
                                        FontSize="12"
                                        TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
                             </VerticalStackLayout>
@@ -146,13 +178,13 @@
                     </VerticalStackLayout>
 
                     <!-- Botón "+ Agendar nueva cita" -->
-                    <Button Text="+ Agendar nueva cita"
+                    <Button Text="{Binding [Citas_AgendarNueva], Source={x:Static services:LocalizationService.Instance}}"
                             Command="{Binding OpenAgendarModalCommand}"
                             Style="{StaticResource PrimaryButton}"/>
 
                     <!-- HISTORIAL DE CITAS PASADAS (con badge "Asistió") -->
                     <VerticalStackLayout Spacing="10" Margin="0,8,0,0">
-                        <Label Text="HISTORIAL DE CONSULTAS"
+                        <Label Text="{Binding [Citas_HistorialHeader], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="12"
                                FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
@@ -211,7 +243,7 @@
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
 
-                        <Label Text="No hay registros en el historial de citas."
+                        <Label Text="{Binding [Citas_SinHistorial], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="13"
                                TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                IsVisible="{Binding NoHistorial}"

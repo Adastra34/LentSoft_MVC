@@ -18,7 +18,17 @@ public partial class FacturasViewModel : ObservableObject
     private bool _isRefreshing;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
     private bool _isEmpty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
+    private bool _hasError;
+
+    [ObservableProperty]
+    private string? _errorMessage;
+
+    public bool ShowEmptyState => IsEmpty && !HasError;
 
     [ObservableProperty]
     private InvoiceDto? _selectedInvoice;
@@ -52,6 +62,8 @@ public partial class FacturasViewModel : ObservableObject
         try
         {
             IsBusy = true;
+            ErrorMessage = null;
+            HasError = false;
             Invoices.Clear();
 
             var apiList = await _apiService.GetInvoicesAsync();
@@ -68,9 +80,17 @@ public partial class FacturasViewModel : ObservableObject
 
             IsEmpty = Invoices.Count == 0;
         }
-        catch
+        catch (ApiUnavailableException ex)
         {
-            IsEmpty = Invoices.Count == 0;
+            ErrorMessage = ex.Message;
+            HasError = true;
+            IsEmpty = false;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+            HasError = true;
+            IsEmpty = false;
         }
         finally
         {

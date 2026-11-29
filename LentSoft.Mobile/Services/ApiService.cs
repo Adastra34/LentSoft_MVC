@@ -127,6 +127,25 @@ public class ApiService : IApiService
         }
     }
 
+    private static async Task<string?> TryExtractMessageAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var content = await response.Content.ReadAsStringAsync();
+            if (!string.IsNullOrWhiteSpace(content))
+            {
+                using var doc = JsonDocument.Parse(content);
+                if (doc.RootElement.TryGetProperty("message", out var msgProp))
+                {
+                    var msg = msgProp.GetString();
+                    if (!string.IsNullOrWhiteSpace(msg)) return msg;
+                }
+            }
+        }
+        catch { }
+        return null;
+    }
+
     public async Task<List<ProductDto>> GetProductsAsync(string? categoria = null, string? search = null)
     {
         try
@@ -147,12 +166,31 @@ public class ApiService : IApiService
                 url += "?" + string.Join("&", queryParams);
             }
 
-            var products = await _httpClient.GetFromJsonAsync<List<ProductDto>>(url);
-            return products ?? new List<ProductDto>();
+            var response = await _httpClient.GetAsync(url);
+            if (!response.IsSuccessStatusCode)
+            {
+                string msg = await TryExtractMessageAsync(response) ?? "No fue posible cargar los productos. Por favor intenta de nuevo.";
+                throw new ApiUnavailableException(msg);
+            }
+
+            var products = await response.Content.ReadFromJsonAsync<List<ProductDto>>();
+            return products ?? throw new ApiUnavailableException("No se pudieron cargar los datos de productos.");
         }
-        catch
+        catch (ApiUnavailableException)
         {
-            return new List<ProductDto>();
+            throw;
+        }
+        catch (JsonException ex)
+        {
+            throw new ApiUnavailableException("Respuesta inválida del servidor al cargar los productos.", ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", ex);
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException("Ocurrió un error de conexión al cargar los productos. Por favor intenta de nuevo.", ex);
         }
     }
 
@@ -172,12 +210,31 @@ public class ApiService : IApiService
     {
         try
         {
-            var invoices = await _httpClient.GetFromJsonAsync<List<InvoiceDto>>(ApiEndpoints.Invoices);
-            return invoices ?? new List<InvoiceDto>();
+            var response = await _httpClient.GetAsync(ApiEndpoints.Invoices);
+            if (!response.IsSuccessStatusCode)
+            {
+                string msg = await TryExtractMessageAsync(response) ?? "No fue posible cargar las facturas. Por favor intenta de nuevo.";
+                throw new ApiUnavailableException(msg);
+            }
+
+            var invoices = await response.Content.ReadFromJsonAsync<List<InvoiceDto>>();
+            return invoices ?? throw new ApiUnavailableException("No se pudieron cargar los datos de las facturas.");
         }
-        catch
+        catch (ApiUnavailableException)
         {
-            return new List<InvoiceDto>();
+            throw;
+        }
+        catch (JsonException ex)
+        {
+            throw new ApiUnavailableException("Respuesta inválida del servidor al cargar las facturas.", ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", ex);
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException("Ocurrió un error de conexión al cargar las facturas. Por favor intenta de nuevo.", ex);
         }
     }
 
@@ -185,86 +242,123 @@ public class ApiService : IApiService
     {
         try
         {
-            var response = await _httpClient.GetFromJsonAsync<AppointmentsResponseDto>(ApiEndpoints.Appointments);
-            return response ?? new AppointmentsResponseDto();
+            var response = await _httpClient.GetAsync(ApiEndpoints.Appointments);
+            if (!response.IsSuccessStatusCode)
+            {
+                string msg = await TryExtractMessageAsync(response) ?? "No fue posible cargar las citas. Por favor intenta de nuevo.";
+                throw new ApiUnavailableException(msg);
+            }
+
+            var appointments = await response.Content.ReadFromJsonAsync<AppointmentsResponseDto>();
+            return appointments ?? throw new ApiUnavailableException("No se pudieron cargar los datos de las citas.");
         }
-        catch
+        catch (ApiUnavailableException)
         {
-            return new AppointmentsResponseDto();
+            throw;
+        }
+        catch (JsonException ex)
+        {
+            throw new ApiUnavailableException("Respuesta inválida del servidor al cargar las citas.", ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", ex);
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException("Ocurrió un error de conexión al cargar las citas. Por favor intenta de nuevo.", ex);
         }
     }
 
     public async Task<AppointmentDto?> CreateAppointmentAsync(string servicio, DateTime fechaHora, string? notas)
     {
-        var response = await _httpClient.PostAsJsonAsync(ApiEndpoints.Appointments, new
+        try
         {
-            servicio = servicio.Trim(),
-            fechaHora,
-            notas = notas?.Trim()
-        });
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorContent = await response.Content.ReadAsStringAsync();
-            string errorMsg = "Error al agendar la cita.";
-            try
+            var response = await _httpClient.PostAsJsonAsync(ApiEndpoints.Appointments, new
             {
-                using var doc = JsonDocument.Parse(errorContent);
-                if (doc.RootElement.TryGetProperty("message", out var msgProp))
-                    errorMsg = msgProp.GetString() ?? errorMsg;
+                servicio = servicio.Trim(),
+                fechaHora,
+                notas = notas?.Trim()
+            });
+
+            if (!response.IsSuccessStatusCode)
+            {
+                string errorMsg = await TryExtractMessageAsync(response) ?? "Error al agendar la cita. Por favor intenta de nuevo.";
+                throw new ApiUnavailableException(errorMsg);
             }
-            catch { }
 
-            throw new InvalidOperationException(errorMsg);
+            return await response.Content.ReadFromJsonAsync<AppointmentDto>();
         }
-
-        return await response.Content.ReadFromJsonAsync<AppointmentDto>();
+        catch (ApiUnavailableException)
+        {
+            throw;
+        }
+        catch (HttpRequestException)
+        {
+            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.");
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException(ex.Message, ex);
+        }
     }
 
     public async Task<bool> CancelAppointmentAsync(int id)
     {
-        var response = await _httpClient.PutAsync($"{ApiEndpoints.Appointments}/{id}/cancel", null);
-        if (!response.IsSuccessStatusCode)
+        try
         {
-            var errorContent = await response.Content.ReadAsStringAsync();
-            string errorMsg = "Error al cancelar la cita.";
-            try
+            var response = await _httpClient.PutAsync($"{ApiEndpoints.Appointments}/{id}/cancel", null);
+            if (!response.IsSuccessStatusCode)
             {
-                using var doc = JsonDocument.Parse(errorContent);
-                if (doc.RootElement.TryGetProperty("message", out var msgProp))
-                    errorMsg = msgProp.GetString() ?? errorMsg;
+                string errorMsg = await TryExtractMessageAsync(response) ?? "Error al cancelar la cita. Por favor intenta de nuevo.";
+                throw new ApiUnavailableException(errorMsg);
             }
-            catch { }
 
-            throw new InvalidOperationException(errorMsg);
+            return true;
         }
-
-        return true;
+        catch (ApiUnavailableException)
+        {
+            throw;
+        }
+        catch (HttpRequestException)
+        {
+            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.");
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException(ex.Message, ex);
+        }
     }
 
     public async Task<AppointmentDto?> RescheduleAppointmentAsync(int id, DateTime nuevaFechaHora)
     {
-        var response = await _httpClient.PutAsJsonAsync($"{ApiEndpoints.Appointments}/{id}/reschedule", new
+        try
         {
-            nuevaFechaHora
-        });
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorContent = await response.Content.ReadAsStringAsync();
-            string errorMsg = "Error al reprogramar la cita.";
-            try
+            var response = await _httpClient.PutAsJsonAsync($"{ApiEndpoints.Appointments}/{id}/reschedule", new
             {
-                using var doc = JsonDocument.Parse(errorContent);
-                if (doc.RootElement.TryGetProperty("message", out var msgProp))
-                    errorMsg = msgProp.GetString() ?? errorMsg;
+                nuevaFechaHora
+            });
+
+            if (!response.IsSuccessStatusCode)
+            {
+                string errorMsg = await TryExtractMessageAsync(response) ?? "Error al reprogramar la cita. Por favor intenta de nuevo.";
+                throw new ApiUnavailableException(errorMsg);
             }
-            catch { }
 
-            throw new InvalidOperationException(errorMsg);
+            return await response.Content.ReadFromJsonAsync<AppointmentDto>();
         }
-
-        return await response.Content.ReadFromJsonAsync<AppointmentDto>();
+        catch (ApiUnavailableException)
+        {
+            throw;
+        }
+        catch (HttpRequestException)
+        {
+            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.");
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException(ex.Message, ex);
+        }
     }
 
     public async Task<UserDto?> GetProfileAsync()

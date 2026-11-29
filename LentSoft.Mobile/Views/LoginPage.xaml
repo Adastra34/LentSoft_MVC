@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:LentSoft.Mobile.ViewModels"
+             xmlns:services="clr-namespace:LentSoft.Mobile.Services"
              x:Class="LentSoft.Mobile.Views.LoginPage"
              x:DataType="vm:LoginViewModel"
              Shell.NavBarIsVisible="False"
@@ -58,7 +59,7 @@
                                TextColor="White"
                                HorizontalOptions="Center"/>
 
-                        <Label Text="Óptica · Tienda y clínica"
+                        <Label Text="{Binding [Login_Subtitle], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="14"
                                TextColor="{StaticResource Line}"
                                HorizontalOptions="Center"/>
@@ -74,12 +75,12 @@
                     Padding="24">
                 <VerticalStackLayout Spacing="18">
 
-                    <Label Text="Bienvenido de nuevo"
+                    <Label Text="{Binding [Login_Welcome], Source={x:Static services:LocalizationService.Instance}}"
                            FontSize="20"
                            FontAttributes="Bold"
                            TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
 
-                    <Label Text="Ingresa a tu cuenta para gestionar tus citas, compras y fórmulas."
+                    <Label Text="{Binding [Login_Desc], Source={x:Static services:LocalizationService.Instance}}"
                            FontSize="13"
                            TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
 
@@ -96,13 +97,13 @@
 
                     <!-- Email Field -->
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="Correo Electrónico"
+                        <Label Text="{Binding [Login_Email], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="13"
                                FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         <Border Style="{StaticResource InputContainer}">
                             <Entry Text="{Binding Email}"
-                                   Placeholder="ejemplo@correo.com"
+                                   Placeholder="{Binding [Login_EmailPlaceholder], Source={x:Static services:LocalizationService.Instance}}"
                                    Keyboard="Email"
                                    TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"
                                    VerticalOptions="Center"/>
@@ -111,13 +112,13 @@
 
                     <!-- Password Field -->
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="Contraseña"
+                        <Label Text="{Binding [Login_Password], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="13"
                                FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         <Border Style="{StaticResource InputContainer}">
                             <Entry Text="{Binding Password}"
-                                   Placeholder="Tu contraseña"
+                                   Placeholder="{Binding [Login_PasswordPlaceholder], Source={x:Static services:LocalizationService.Instance}}"
                                    IsPassword="True"
                                    TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"
                                    VerticalOptions="Center"/>
@@ -125,7 +126,7 @@
                     </VerticalStackLayout>
 
                     <!-- Forgot Password Link -->
-                    <Button Text="¿Olvidaste tu contraseña?"
+                    <Button Text="{Binding [Login_ForgotPass], Source={x:Static services:LocalizationService.Instance}}"
                             Command="{Binding ForgotPasswordCommand}"
                             BackgroundColor="Transparent"
                             TextColor="{StaticResource Purple}"
@@ -135,7 +136,7 @@
                             HeightRequest="30"/>
 
                     <!-- Submit Button -->
-                    <Button Text="Iniciar sesión"
+                    <Button Text="{Binding [Login_Button], Source={x:Static services:LocalizationService.Instance}}"
                             Command="{Binding LoginCommand}"
                             Style="{StaticResource PrimaryButton}"
                             IsEnabled="{Binding IsNotBusy}"/>
@@ -147,11 +148,11 @@
 
                     <!-- Register Link -->
                     <HorizontalStackLayout HorizontalOptions="Center" Spacing="4" Margin="0,10,0,0">
-                        <Label Text="¿No tienes una cuenta?"
+                        <Label Text="{Binding [Login_NoAccount], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="14"
                                TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                VerticalOptions="Center"/>
-                        <Button Text="Crear cuenta"
+                        <Button Text="{Binding [Login_CreateAccount], Source={x:Static services:LocalizationService.Instance}}"
                                 Command="{Binding GoToRegisterCommand}"
                                 BackgroundColor="Transparent"
                                 TextColor="{StaticResource Purple}"

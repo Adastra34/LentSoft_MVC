@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:LentSoft.Mobile.ViewModels"
+             xmlns:services="clr-namespace:LentSoft.Mobile.Services"
              x:Class="LentSoft.Mobile.Views.InicioPage"
              x:DataType="vm:InicioViewModel"
              Shell.NavBarIsVisible="False"
@@ -67,6 +68,37 @@
 
                 <VerticalStackLayout Spacing="14" Padding="16,0,16,0">
 
+                    <!-- Error Banner with Retry Button -->
+                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource CoralLight}, Dark=#3D1B1B}"
+                            Stroke="{StaticResource Coral}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="14,10"
+                            IsVisible="{Binding HasError}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{Binding [ErrorTitle], Source={x:Static services:LocalizationService.Instance}}"
+                                       FontSize="13"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource Coral}"/>
+                                <Label Text="{Binding ErrorMessage}"
+                                       FontSize="12"
+                                       TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1"
+                                    Text="{Binding [Retry], Source={x:Static services:LocalizationService.Instance}}"
+                                    Command="{Binding LoadDataCommand}"
+                                    BackgroundColor="{StaticResource Coral}"
+                                    TextColor="White"
+                                    FontAttributes="Bold"
+                                    FontSize="12"
+                                    CornerRadius="8"
+                                    HeightRequest="36"
+                                    Padding="12,0"
+                                    VerticalOptions="Center"/>
+                        </Grid>
+                    </Border>
+
                     <!-- TARJETA: Próxima Cita -->
                     <Border Style="{StaticResource LentSoftCardHighlight}">
                         <VerticalStackLayout Spacing="12">
@@ -80,7 +112,7 @@
                                             WidthRequest="28" HeightRequest="22">
                                         <Ellipse WidthRequest="8" HeightRequest="8" Fill="{StaticResource Purple}" HorizontalOptions="Center" VerticalOptions="Center"/>
                                     </Border>
-                                    <Label Text="Próxima cita"
+                                    <Label Text="{Binding [Inicio_ProximaCita], Source={x:Static services:LocalizationService.Instance}}"
                                            FontSize="15"
                                            FontAttributes="Bold"
                                            TextColor="{StaticResource Purple}"
@@ -117,10 +149,10 @@
                             </VerticalStackLayout>
 
                             <VerticalStackLayout Spacing="4" IsVisible="{Binding NoProximaCita}">
-                                <Label Text="No tienes citas agendadas"
+                                <Label Text="{Binding [Inicio_SinCitas], Source={x:Static services:LocalizationService.Instance}}"
                                        FontSize="14"
                                        TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
-                                <Button Text="Agendar consulta"
+                                <Button Text="{Binding [Inicio_AgendarConsulta], Source={x:Static services:LocalizationService.Instance}}"
                                         Command="{Binding GoToCitasCommand}"
                                         Style="{StaticResource PrimaryButton}"
                                         HeightRequest="38"
@@ -135,7 +167,7 @@
                         <VerticalStackLayout Spacing="10">
                             <Grid ColumnDefinitions="*,Auto">
                                 <Label Grid.Column="0"
-                                       Text="Última factura"
+                                       Text="{Binding [Inicio_UltimaFactura], Source={x:Static services:LocalizationService.Instance}}"
                                        FontSize="15"
                                        FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"
@@ -174,7 +206,7 @@
                                        VerticalOptions="Center"/>
                             </Grid>
 
-                            <Label Text="No hay facturas registradas recientemente."
+                            <Label Text="{Binding [Inicio_SinFacturas], Source={x:Static services:LocalizationService.Instance}}"
                                    FontSize="13"
                                    TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                    IsVisible="{Binding NoUltimaFactura}"/>
@@ -199,25 +231,25 @@
                                         BackgroundColor="{StaticResource Gold}"
                                         Padding="6,2"
                                         HorizontalOptions="Start">
-                                    <Label Text="NUEVA COLECCIÓN"
+                                    <Label Text="{Binding [Inicio_NuevaColeccion], Source={x:Static services:LocalizationService.Instance}}"
                                            FontSize="10"
                                            FontAttributes="Bold"
                                            TextColor="{StaticResource Ink}"/>
                                 </Border>
 
-                                <Label Text="Monturas &amp; Lentes 2026"
+                                <Label Text="{Binding [Inicio_PromoTitulo], Source={x:Static services:LocalizationService.Instance}}"
                                        FontSize="18"
                                        FontAttributes="Bold"
                                        TextColor="White"/>
 
-                                <Label Text="Descubre las últimas tendencias en salud visual y estilo."
+                                <Label Text="{Binding [Inicio_PromoSubtitulo], Source={x:Static services:LocalizationService.Instance}}"
                                        FontSize="12"
                                        TextColor="{StaticResource Line}"/>
                             </VerticalStackLayout>
 
                             <!-- CTA Button Dorado -->
                             <Button Grid.Column="1"
-                                    Text="Ver tienda"
+                                    Text="{Binding [Inicio_VerTienda], Source={x:Static services:LocalizationService.Instance}}"
                                     Command="{Binding GoToTiendaCommand}"
                                     Style="{StaticResource GoldButton}"
                                     VerticalOptions="Center"
