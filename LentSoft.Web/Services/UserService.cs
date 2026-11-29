@@ -217,7 +217,7 @@ public class UserService : IUserService
     }
 
     /// <summary>
-    /// Actualiza los datos de un cliente existente comprobando la unicidad del nuevo correo respecto a otros usuarios.
+    /// Actualiza los datos de un cliente existente comprobando la unicidad del nuevo correo y documento respecto a otros usuarios.
     /// </summary>
     /// <param name="model">Modelo con la información actualizada.</param>
     /// <returns>Resultado de la operación.</returns>
@@ -230,16 +230,24 @@ public class UserService : IUserService
         }
 
         var normalizedEmail = model.Email?.Trim().ToLowerInvariant() ?? string.Empty;
+        var normalizedDoc = model.NumeroDocumento?.Trim() ?? string.Empty;
 
         if (await _context.Users.AnyAsync(u => u.Email == normalizedEmail && u.Id != model.Id))
         {
             return (false, "El correo electrónico ya pertenece a otro usuario.");
         }
 
+        if (!string.IsNullOrWhiteSpace(normalizedDoc) && await _context.Users.AnyAsync(u => u.NumeroDocumento == normalizedDoc && u.Id != model.Id))
+        {
+            return (false, "El número de documento ya pertenece a otro usuario.");
+        }
+
         user.Nombre = model.Nombre.Trim();
         user.Apellido = string.IsNullOrWhiteSpace(model.Apellido) ? "" : model.Apellido.Trim();
         user.Email = normalizedEmail;
         user.Telefono = model.Telefono?.Trim();
+        user.TipoDocumento = string.IsNullOrWhiteSpace(model.TipoDocumento) ? user.TipoDocumento : model.TipoDocumento.Trim();
+        user.NumeroDocumento = string.IsNullOrWhiteSpace(normalizedDoc) ? user.NumeroDocumento : normalizedDoc;
 
         await _context.SaveChangesAsync();
         return (true, null);
