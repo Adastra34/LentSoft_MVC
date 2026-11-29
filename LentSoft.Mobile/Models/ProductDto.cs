@@ -105,13 +105,7 @@ public class ProductDto
 
             if (ImagenUrl.StartsWith("/"))
             {
-                if (DeviceInfo.Platform == DevicePlatform.Android)
-                {
-                    return (DeviceInfo.DeviceType == DeviceType.Virtual)
-                        ? $"http://10.0.2.2:5000{ImagenUrl}"
-                        : $"https://lentsoft.dpdns.org{ImagenUrl}";
-                }
-                return $"http://localhost:5000{ImagenUrl}";
+                return $"{Services.ApiConfig.BaseUrl.TrimEnd('/')}{ImagenUrl}";
             }
 
             return GetFallbackImage();

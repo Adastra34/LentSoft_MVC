@@ -9,6 +9,7 @@ namespace LentSoft.Mobile.ViewModels;
 public partial class CitasViewModel : ObservableObject
 {
     private readonly IApiService _apiService;
+    private readonly ILocalizationService _locService;
 
     [ObservableProperty]
     private AppointmentDto? _proximaCita;
@@ -21,8 +22,16 @@ public partial class CitasViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(NoHistorial))]
     private bool _hasHistorial;
 
-    public bool NoProximaCita => !HasProximaCita;
-    public bool NoHistorial => !HasHistorial;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoProximaCita))]
+    [NotifyPropertyChangedFor(nameof(NoHistorial))]
+    private bool _hasError;
+
+    [ObservableProperty]
+    private string? _errorMessage;
+
+    public bool NoProximaCita => !HasProximaCita && !HasError;
+    public bool NoHistorial => !HasHistorial && !HasError;
 
     [ObservableProperty]
     private bool _isBusy;
@@ -32,9 +41,10 @@ public partial class CitasViewModel : ObservableObject
 
     public ObservableCollection<AppointmentDto> Historial { get; } = new();
 
-    public CitasViewModel(IApiService apiService)
+    public CitasViewModel(IApiService apiService, ILocalizationService locService)
     {
         _apiService = apiService;
+        _locService = locService;
     }
 
     [RelayCommand]
@@ -45,6 +55,8 @@ public partial class CitasViewModel : ObservableObject
         try
         {
             IsBusy = true;
+            ErrorMessage = null;
+            HasError = false;
             Historial.Clear();
 
             var response = await _apiService.GetAppointmentsAsync();
@@ -58,8 +70,17 @@ public partial class CitasViewModel : ObservableObject
 
             HasHistorial = Historial.Count > 0;
         }
-        catch
+        catch (ApiUnavailableException ex)
         {
+            ErrorMessage = ex.Message;
+            HasError = true;
+            HasProximaCita = false;
+            HasHistorial = false;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+            HasError = true;
             HasProximaCita = false;
             HasHistorial = false;
         }
@@ -101,7 +122,7 @@ public partial class CitasViewModel : ObservableObject
 
         if (!appointment.CanManage)
         {
-            await Shell.Current.DisplayAlert("Aviso", "Esta cita ya no puede ser modificada.", "Aceptar");
+            await Shell.Current.DisplayAlert(_locService.GetString("Aviso"), _locService.GetString("Citas_NoModificable"), _locService.GetString("Accept"));
             return;
         }
 
@@ -115,15 +136,19 @@ public partial class CitasViewModel : ObservableObject
 
         if (!appointment.CanManage)
         {
-            await Shell.Current.DisplayAlert("Aviso", "Esta cita ya no puede ser cancelada.", "Aceptar");
+            await Shell.Current.DisplayAlert(_locService.GetString("Aviso"), _locService.GetString("Citas_NoCancelable"), _locService.GetString("Accept"));
             return;
         }
 
+        string confirmMsg = _locService.CurrentLanguage == "EN"
+            ? $"Are you sure you want to cancel your \"{appointment.Servicio}\" appointment scheduled for {appointment.DisplayFechaCorta}?"
+            : $"¿Estás seguro de que deseas cancelar tu cita de \"{appointment.Servicio}\" programada para el {appointment.DisplayFechaCorta}?";
+
         bool confirm = await Shell.Current.DisplayAlert(
-            "Cancelar Cita",
-            $"¿Estás seguro de que deseas cancelar tu cita de \"{appointment.Servicio}\" programada para el {appointment.DisplayFechaCorta}?",
-            "Sí, cancelar",
-            "No");
+            _locService.GetString("Citas_Cancelar"),
+            confirmMsg,
+            _locService.GetString("Citas_SiCancelar"),
+            _locService.GetString("Citas_No"));
 
         if (!confirm) return;
 
@@ -133,18 +158,18 @@ public partial class CitasViewModel : ObservableObject
             await _apiService.CancelAppointmentAsync(appointment.Id);
 
             await Shell.Current.DisplayAlert(
-                "Cita Cancelada",
-                "Tu cita ha sido cancelada exitosamente.",
-                "Aceptar");
+                _locService.GetString("Citas_Cancelar"),
+                _locService.GetString("Citas_CanceladaExito"),
+                _locService.GetString("Accept"));
 
             await LoadAppointmentsAsync();
         }
         catch (Exception ex)
         {
             await Shell.Current.DisplayAlert(
-                "Error",
-                $"No se pudo cancelar la cita: {ex.Message}",
-                "Aceptar");
+                _locService.GetString("Error"),
+                $"{_locService.GetString("Citas_ErrorCancelar")}: {ex.Message}",
+                _locService.GetString("Accept"));
         }
         finally
         {
@@ -161,21 +186,21 @@ public partial class CitasViewModel : ObservableObject
         {
             string action = await Shell.Current.DisplayActionSheet(
                 $"{appointment.Servicio} ({appointment.Estado})",
-                "Cerrar",
+                _locService.GetString("Close"),
                 null,
-                "Reprogramar cita",
-                "Cancelar cita",
-                "Ver detalles");
+                _locService.GetString("Citas_Reprogramar"),
+                _locService.GetString("Citas_Cancelar"),
+                _locService.GetString("Citas_VerDetalles"));
 
-            if (action == "Reprogramar cita")
+            if (action == _locService.GetString("Citas_Reprogramar") || action == "Reprogramar cita")
             {
                 await ReprogramarCitaAsync(appointment);
             }
-            else if (action == "Cancelar cita")
+            else if (action == _locService.GetString("Citas_Cancelar") || action == "Cancelar cita")
             {
                 await CancelarCitaAsync(appointment);
             }
-            else if (action == "Ver detalles")
+            else if (action == _locService.GetString("Citas_VerDetalles") || action == "Ver detalles")
             {
                 await MostrarDetallesAsync(appointment);
             }
@@ -188,9 +213,14 @@ public partial class CitasViewModel : ObservableObject
 
     private async Task MostrarDetallesAsync(AppointmentDto appointment)
     {
+        string notas = appointment.Notas ?? _locService.GetString("Citas_Ninguna");
+        string details = _locService.CurrentLanguage == "EN"
+            ? $"Date: {appointment.DisplayFechaHora}\nStatus: {appointment.Estado}\nSpecialist: {appointment.OptometraNombre}\nNotes: {notas}"
+            : $"Fecha: {appointment.DisplayFechaHora}\nEstado: {appointment.Estado}\nEspecialista: {appointment.OptometraNombre}\nNotas: {notas}";
+
         await Shell.Current.DisplayAlert(
             appointment.Servicio,
-            $"Fecha: {appointment.DisplayFechaHora}\nEstado: {appointment.Estado}\nEspecialista: {appointment.OptometraNombre}\nNotas: {appointment.Notas ?? "Ninguna"}",
-            "Cerrar");
+            details,
+            _locService.GetString("Close"));
     }
 }

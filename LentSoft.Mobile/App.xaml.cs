@@ -10,6 +10,28 @@ public partial class App : Application
     {
         InitializeComponent();
         _storageService = storageService;
+
+        // Cargar idioma persistido
+        try
+        {
+            string savedLang = Preferences.Default.Get("lentsoft_lang", "ES");
+            LocalizationService.Instance.SetLanguage(savedLang);
+        }
+        catch
+        {
+            LocalizationService.Instance.SetLanguage("ES");
+        }
+
+        // Cargar tema persistido
+        try
+        {
+            string savedTheme = Preferences.Default.Get("lentsoft_theme", "Light");
+            UserAppTheme = savedTheme == "Dark" ? AppTheme.Dark : AppTheme.Light;
+        }
+        catch
+        {
+            UserAppTheme = AppTheme.Light;
+        }
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

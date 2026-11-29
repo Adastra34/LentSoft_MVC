@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:LentSoft.Mobile.ViewModels"
+             xmlns:services="clr-namespace:LentSoft.Mobile.Services"
              x:Class="LentSoft.Mobile.Views.RegisterPage"
              x:DataType="vm:RegisterViewModel"
              Shell.NavBarIsVisible="False"
@@ -24,11 +25,11 @@
 
                 <Grid Padding="20">
                     <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                        <Label Text="Crear Cuenta"
+                        <Label Text="{Binding [Register_Title], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="24"
                                FontAttributes="Bold"
                                TextColor="White"/>
-                        <Label Text="Únete a LentSoft en pocos segundos"
+                        <Label Text="{Binding [Register_Subtitle], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="13"
                                TextColor="{StaticResource Line}"/>
                     </VerticalStackLayout>
@@ -56,14 +57,14 @@
                     <!-- Nombre y Apellido en 2 columnas -->
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                         <VerticalStackLayout Grid.Column="0" Spacing="4">
-                            <Label Text="Nombre" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                            <Label Text="{Binding [Register_Name], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                             <Border Style="{StaticResource InputContainer}">
                                 <Entry Text="{Binding Nombre}" Placeholder="Ej: Carlos" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                             </Border>
                         </VerticalStackLayout>
 
                         <VerticalStackLayout Grid.Column="1" Spacing="4">
-                            <Label Text="Apellido" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                            <Label Text="{Binding [Register_LastName], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                             <Border Style="{StaticResource InputContainer}">
                                 <Entry Text="{Binding Apellido}" Placeholder="Ej: Pérez" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                             </Border>
@@ -73,14 +74,14 @@
                     <!-- Documento -->
                     <Grid ColumnDefinitions="90,*" ColumnSpacing="10">
                         <VerticalStackLayout Grid.Column="0" Spacing="4">
-                            <Label Text="Tipo Doc" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                            <Label Text="{Binding [Register_DocType], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                             <Border Style="{StaticResource InputContainer}">
                                 <Entry Text="{Binding TipoDocumento}" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                             </Border>
                         </VerticalStackLayout>
 
                         <VerticalStackLayout Grid.Column="1" Spacing="4">
-                            <Label Text="Número de Documento" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                            <Label Text="{Binding [Register_DocNumber], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                             <Border Style="{StaticResource InputContainer}">
                                 <Entry Text="{Binding NumeroDocumento}" Placeholder="12345678" Keyboard="Numeric" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                             </Border>
@@ -89,7 +90,7 @@
 
                     <!-- Teléfono -->
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="Teléfono" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                        <Label Text="{Binding [Register_Phone], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         <Border Style="{StaticResource InputContainer}">
                             <Entry Text="{Binding Telefono}" Placeholder="300 123 4567" Keyboard="Telephone" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         </Border>
@@ -97,7 +98,7 @@
 
                     <!-- Email -->
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="Correo Electrónico" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                        <Label Text="{Binding [Register_Email], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         <Border Style="{StaticResource InputContainer}">
                             <Entry Text="{Binding Email}" Placeholder="correo@ejemplo.com" Keyboard="Email" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         </Border>
@@ -105,7 +106,7 @@
 
                     <!-- Password -->
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="Contraseña" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                        <Label Text="{Binding [Register_Password], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         <Border Style="{StaticResource InputContainer}">
                             <Entry Text="{Binding Password}" Placeholder="Mínimo 8 caracteres" IsPassword="True" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         </Border>
@@ -113,14 +114,14 @@
 
                     <!-- Confirm Password -->
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="Confirmar Contraseña" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                        <Label Text="{Binding [Register_ConfirmPassword], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         <Border Style="{StaticResource InputContainer}">
                             <Entry Text="{Binding ConfirmPassword}" Placeholder="Repite tu contraseña" IsPassword="True" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                         </Border>
                     </VerticalStackLayout>
 
                     <!-- Submit Button -->
-                    <Button Text="Crear cuenta"
+                    <Button Text="{Binding [Register_Button], Source={x:Static services:LocalizationService.Instance}}"
                             Command="{Binding RegisterCommand}"
                             Style="{StaticResource PrimaryButton}"
                             Margin="0,10,0,0"/>
@@ -131,7 +132,7 @@
                                        HorizontalOptions="Center"/>
 
                     <!-- Back to Login -->
-                    <Button Text="¿Ya tienes cuenta? Inicia sesión"
+                    <Button Text="{Binding [Register_AlreadyHaveAccount], Source={x:Static services:LocalizationService.Instance}}"
                             Command="{Binding BackToLoginCommand}"
                             BackgroundColor="Transparent"
                             TextColor="{StaticResource Purple}"

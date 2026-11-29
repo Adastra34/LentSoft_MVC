@@ -130,7 +130,21 @@ public partial class PerfilViewModel : ObservableObject
         NotificationsText = _locService.GetString("Notifications");
         LogoutText = _locService.GetString("Logout");
 
+        UpdateThemeDisplay();
         RefreshFavorites();
+    }
+
+    private void UpdateThemeDisplay()
+    {
+        bool isDark = Application.Current?.UserAppTheme == AppTheme.Dark;
+        if (_locService.CurrentLanguage == "EN")
+        {
+            CurrentThemeDisplay = isDark ? "Dark" : "Light";
+        }
+        else
+        {
+            CurrentThemeDisplay = isDark ? "Oscuro" : "Claro";
+        }
     }
 
     public void RefreshFavorites()
@@ -328,13 +342,19 @@ public partial class PerfilViewModel : ObservableObject
             if (Application.Current.UserAppTheme == AppTheme.Dark)
             {
                 Application.Current.UserAppTheme = AppTheme.Light;
-                CurrentThemeDisplay = "Claro";
             }
             else
             {
                 Application.Current.UserAppTheme = AppTheme.Dark;
-                CurrentThemeDisplay = "Oscuro";
             }
+
+            try
+            {
+                Preferences.Default.Set("lentsoft_theme", Application.Current.UserAppTheme == AppTheme.Dark ? "Dark" : "Light");
+            }
+            catch { }
+
+            UpdateThemeDisplay();
         }
     }
 
