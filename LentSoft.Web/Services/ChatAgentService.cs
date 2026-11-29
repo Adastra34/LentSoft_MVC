@@ -134,6 +134,7 @@ Reglas estrictas:
         sb.AppendLine("- Seguimiento de pedidos: en el Dashboard de Usuario, sección \"Mis Pedidos\", se ve el historial de pedidos con su estado (Pendiente, Procesando, Enviado, Entregado o Cancelado) y el detalle de los productos. Requiere sesión iniciada. El chatbot no tiene acceso a los datos de pedidos concretos de cada usuario, así que debe explicar dónde consultarlos y no inventar estados.");
         sb.AppendLine("- Facturas: en el Dashboard de Usuario, sección \"Mis Facturas\", el usuario con sesión iniciada puede ver sus facturas electrónicas y abrir el detalle de cada una.");
         sb.AppendLine("- PQRS: los usuarios clientes con sesión iniciada pueden radicar y consultar sus peticiones, quejas, reclamos y sugerencias en la sección \"Mis PQRS\".");
+        sb.AppendLine("- Horarios de atención: las citas optométricas y consultas presenciales se atienden de lunes a sábado de 8:00 a.m. a 6:00 p.m. (domingos no laborables). La tienda virtual para compras y prueba de monturas está disponible las 24 horas.");
 
         return sb.ToString().TrimEnd();
     }
