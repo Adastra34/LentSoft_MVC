@@ -89,6 +89,11 @@ const MORGANA_FAQ = [
     pregunta: "¿Puedo ver mis pedidos anteriores?",
     palabrasClave: ["pedidos", "historial", "anteriores", "compras", "facturas", "ordenes"],
     respuesta: "¡Claro! En tu <strong>Dashboard de Usuario</strong> encontrarás la sección de <strong>Pedidos</strong> o <strong>Facturas</strong> donde podrás revisar todo el historial de tus compras, con los detalles de cada pedido."
+  },
+  {
+    pregunta: "¿Cuáles son los horarios de atención?",
+    palabrasClave: ["horario", "horarios", "atencion", "abren", "hora", "atender", "dias"],
+    respuesta: "Nuestro horario de atención para citas optométricas y consultas es de <strong>lunes a sábado de 8:00 a.m. a 6:00 p.m.</strong> (domingos no laborables). Nuestra tienda virtual para compras y prueba de monturas está abierta las <strong>24 horas</strong>."
   }
 ];
 
