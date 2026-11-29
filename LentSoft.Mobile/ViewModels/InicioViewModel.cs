@@ -10,6 +10,7 @@ public partial class InicioViewModel : ObservableObject
 {
     private readonly IApiService _apiService;
     private readonly IAuthStorageService _storageService;
+    private readonly ILocalizationService _locService;
 
     [ObservableProperty]
     private string _userName = "Usuario";
@@ -34,8 +35,16 @@ public partial class InicioViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(NoUltimaFactura))]
     private bool _hasUltimaFactura;
 
-    public bool NoProximaCita => !HasProximaCita;
-    public bool NoUltimaFactura => !HasUltimaFactura;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoProximaCita))]
+    [NotifyPropertyChangedFor(nameof(NoUltimaFactura))]
+    private bool _hasError;
+
+    [ObservableProperty]
+    private string? _errorMessage;
+
+    public bool NoProximaCita => !HasProximaCita && !HasError;
+    public bool NoUltimaFactura => !HasUltimaFactura && !HasError;
 
     [ObservableProperty]
     private bool _isBusy;
@@ -43,14 +52,39 @@ public partial class InicioViewModel : ObservableObject
     [ObservableProperty]
     private bool _isRefreshing;
 
-    public InicioViewModel(IApiService apiService, IAuthStorageService storageService)
+    public InicioViewModel(IApiService apiService, IAuthStorageService storageService, ILocalizationService locService)
     {
         _apiService = apiService;
         _storageService = storageService;
+        _locService = locService;
 
-        var culture = new CultureInfo("es-CO");
-        CurrentDate = DateTime.Now.ToString("dddd, dd 'de' MMMM", culture);
-        CurrentDate = char.ToUpper(CurrentDate[0]) + CurrentDate.Substring(1);
+        _locService.LanguageChanged += OnLanguageChanged;
+        UpdateLocalizedHeader();
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        MainThread.BeginInvokeOnMainThread(UpdateLocalizedHeader);
+    }
+
+    private void UpdateLocalizedHeader()
+    {
+        var culture = _locService.CurrentLanguage == "EN" ? new CultureInfo("en-US") : new CultureInfo("es-CO");
+        if (_locService.CurrentLanguage == "EN")
+        {
+            CurrentDate = DateTime.Now.ToString("dddd, MMMM dd", culture);
+            Greeting = string.IsNullOrWhiteSpace(UserName) || UserName == "Usuario" ? "Hello, User" : $"Hello, {UserName}";
+        }
+        else
+        {
+            CurrentDate = DateTime.Now.ToString("dddd, dd 'de' MMMM", culture);
+            Greeting = string.IsNullOrWhiteSpace(UserName) || UserName == "Usuario" ? "Hola, Usuario" : $"Hola, {UserName}";
+        }
+
+        if (!string.IsNullOrEmpty(CurrentDate))
+        {
+            CurrentDate = char.ToUpper(CurrentDate[0]) + CurrentDate.Substring(1);
+        }
     }
 
     [RelayCommand]
@@ -61,12 +95,14 @@ public partial class InicioViewModel : ObservableObject
         try
         {
             IsBusy = true;
+            ErrorMessage = null;
+            HasError = false;
 
             var user = await _storageService.GetUserAsync();
             if (user != null)
             {
                 UserName = user.Nombre;
-                Greeting = $"Hola, {user.Nombre}";
+                UpdateLocalizedHeader();
             }
 
             // Cargar Citas
@@ -79,9 +115,15 @@ public partial class InicioViewModel : ObservableObject
             UltimaFactura = invoices.FirstOrDefault();
             HasUltimaFactura = UltimaFactura != null;
         }
-        catch (Exception)
+        catch (ApiUnavailableException ex)
         {
-            // Silently fallback to offline/cached state
+            ErrorMessage = ex.Message;
+            HasError = true;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+            HasError = true;
         }
         finally
         {

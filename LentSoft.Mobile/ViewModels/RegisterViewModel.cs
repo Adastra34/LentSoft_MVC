@@ -9,6 +9,7 @@ namespace LentSoft.Mobile.ViewModels;
 public partial class RegisterViewModel : ObservableObject
 {
     private readonly IApiService _apiService;
+    private readonly ILocalizationService _locService;
 
     [ObservableProperty]
     private string _nombre = string.Empty;
@@ -45,9 +46,10 @@ public partial class RegisterViewModel : ObservableObject
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool IsNotBusy => !IsBusy;
 
-    public RegisterViewModel(IApiService apiService)
+    public RegisterViewModel(IApiService apiService, ILocalizationService locService)
     {
         _apiService = apiService;
+        _locService = locService;
     }
 
     [RelayCommand]
@@ -59,14 +61,14 @@ public partial class RegisterViewModel : ObservableObject
             string.IsNullOrWhiteSpace(NumeroDocumento) || string.IsNullOrWhiteSpace(Email) ||
             string.IsNullOrWhiteSpace(Telefono) || string.IsNullOrWhiteSpace(Password))
         {
-            ErrorMessage = "Todos los campos son obligatorios.";
+            ErrorMessage = _locService.GetString("Register_AllFieldsRequired");
             return;
         }
 
         // Validación de formato de correo
         if (!IsValidEmail(Email.Trim()))
         {
-            ErrorMessage = "Por favor ingresa un correo electrónico válido.";
+            ErrorMessage = _locService.GetString("Register_InvalidEmail");
             return;
         }
 
@@ -74,20 +76,20 @@ public partial class RegisterViewModel : ObservableObject
         var cleanPhone = Regex.Replace(Telefono.Trim(), @"[^\d]", "");
         if (cleanPhone.Length < 7 || cleanPhone.Length > 15)
         {
-            ErrorMessage = "El número de teléfono debe contener entre 7 y 15 dígitos numéricos.";
+            ErrorMessage = _locService.GetString("Register_InvalidPhone");
             return;
         }
 
         // Validación de longitud mínima de contraseña
         if (Password.Length < 6)
         {
-            ErrorMessage = "La contraseña debe tener al menos 6 caracteres.";
+            ErrorMessage = _locService.GetString("Register_PasswordMinLength");
             return;
         }
 
         if (Password != ConfirmPassword)
         {
-            ErrorMessage = "Las contraseñas no coinciden.";
+            ErrorMessage = _locService.GetString("Register_PasswordMismatch");
             return;
         }
 
@@ -111,7 +113,7 @@ public partial class RegisterViewModel : ObservableObject
             }
             else
             {
-                ErrorMessage = result.Message ?? "Error al registrar la cuenta.";
+                ErrorMessage = result.Message ?? _locService.GetString("Register_Error");
             }
         }
         catch (Exception ex)

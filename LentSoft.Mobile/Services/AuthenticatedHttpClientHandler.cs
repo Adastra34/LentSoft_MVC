@@ -27,18 +27,25 @@ public class AuthenticatedHttpClientHandler : DelegatingHandler
         {
             response = await base.SendAsync(request, cancellationToken);
         }
-        catch (HttpRequestException ex)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new HttpResponseMessage(HttpStatusCode.GatewayTimeout)
+            {
+                Content = new StringContent("{\"message\": \"El servidor tardó demasiado en responder (más de 15 segundos). Intenta de nuevo.\"}", System.Text.Encoding.UTF8, "application/json")
+            };
+        }
+        catch (HttpRequestException)
         {
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
-                Content = new StringContent($"{{\"message\": \"No hay conexión con el servidor: {ex.Message}\"}}")
+                Content = new StringContent("{\"message\": \"No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.\"}", System.Text.Encoding.UTF8, "application/json")
             };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return new HttpResponseMessage(HttpStatusCode.InternalServerError)
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
-                Content = new StringContent($"{{\"message\": \"Error de red: {ex.Message}\"}}")
+                Content = new StringContent("{\"message\": \"No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.\"}", System.Text.Encoding.UTF8, "application/json")
             };
         }
 

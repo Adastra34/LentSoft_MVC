@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:LentSoft.Mobile.ViewModels"
              xmlns:models="clr-namespace:LentSoft.Mobile.Models"
+             xmlns:services="clr-namespace:LentSoft.Mobile.Services"
              x:Class="LentSoft.Mobile.Views.TiendaPage"
              x:DataType="vm:TiendaViewModel"
              Shell.NavBarIsVisible="False"
@@ -191,10 +192,44 @@
                 </HorizontalStackLayout>
             </ScrollView>
 
-            <!-- Product Grid: 2 Columns -->
-            <RefreshView Grid.Row="2"
-                         IsRefreshing="{Binding IsRefreshing}"
-                         Command="{Binding LoadProductsCommand}">
+            <!-- Product Grid Area: Error Banner + Grid -->
+            <Grid Grid.Row="2" RowDefinitions="Auto,*">
+                <!-- Error Banner with Retry Button -->
+                <Border Grid.Row="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource CoralLight}, Dark=#3D1B1B}"
+                        Stroke="{StaticResource Coral}"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="14,10"
+                        Margin="12,4,12,8"
+                        IsVisible="{Binding HasError}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="{Binding [ErrorTitle], Source={x:Static services:LocalizationService.Instance}}"
+                                   FontSize="13"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource Coral}"/>
+                            <Label Text="{Binding ErrorMessage}"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="{Binding [Retry], Source={x:Static services:LocalizationService.Instance}}"
+                                Command="{Binding LoadProductsCommand}"
+                                BackgroundColor="{StaticResource Coral}"
+                                TextColor="White"
+                                FontAttributes="Bold"
+                                FontSize="12"
+                                CornerRadius="8"
+                                HeightRequest="36"
+                                Padding="12,0"
+                                VerticalOptions="Center"/>
+                    </Grid>
+                </Border>
+
+                <RefreshView Grid.Row="1"
+                             IsRefreshing="{Binding IsRefreshing}"
+                             Command="{Binding LoadProductsCommand}">
                 <CollectionView ItemsSource="{Binding Products}"
                                 Margin="12,4,12,12">
                     <CollectionView.ItemsLayout>
@@ -281,22 +316,24 @@
                     </CollectionView.ItemTemplate>
 
                     <CollectionView.EmptyView>
-                        <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="40">
+                        <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="40"
+                                             IsVisible="{Binding Source={RelativeSource AncestorType={x:Type vm:TiendaViewModel}}, Path=ShowEmptyState}">
                             <Image Source="icon_glasses_purple.svg" WidthRequest="44" HeightRequest="44" HorizontalOptions="Center"/>
                             <Label Text="{Binding Source={RelativeSource AncestorType={x:Type vm:TiendaViewModel}}, Path=NoProductsText}"
                                    FontSize="16"
                                    FontAttributes="Bold"
-                                   TextColor="{StaticResource Ink}"
+                                   TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"
                                    HorizontalOptions="Center"/>
                             <Label Text="{Binding Source={RelativeSource AncestorType={x:Type vm:TiendaViewModel}}, Path=NoProductsSubtext}"
                                    FontSize="13"
-                                   TextColor="{StaticResource Muted}"
+                                   TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                    HorizontalOptions="Center"/>
                         </VerticalStackLayout>
                     </CollectionView.EmptyView>
 
                 </CollectionView>
             </RefreshView>
+            </Grid>
 
         </Grid>
 
