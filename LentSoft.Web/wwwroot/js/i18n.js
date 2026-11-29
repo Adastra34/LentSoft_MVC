@@ -58,6 +58,19 @@
         'home.banner.signup': { es: 'Registrarse', en: 'Sign Up' },
 
         // ════════════════════════════════════════════
+        //  HOME — DESCARGAS
+        // ════════════════════════════════════════════
+        'home.dl.badge': { es: 'DESCARGAS', en: 'DOWNLOADS' },
+        'home.dl.title': { es: 'Lleva LentSoft contigo', en: 'Take LentSoft with you' },
+        'home.dl.appTitle': { es: 'Descarga la app móvil', en: 'Download the mobile app' },
+        'home.dl.appDesc': { es: 'Disponible para Android 8.0 o superior. Consulta tus citas, facturas y la tienda desde tu celular.', en: 'Available for Android 8.0 or higher. Check your appointments, invoices, and the shop from your phone.' },
+        'home.dl.apk': { es: 'Descargar APK', en: 'Download APK' },
+        'home.dl.manual': { es: 'Manual de usuario', en: 'User Manual' },
+        'home.dl.hint': { es: 'Si Android bloquea la instalación, habilita «Instalar apps desconocidas» para tu navegador.', en: 'If Android blocks installation, enable "Install unknown apps" for your browser.' },
+        'home.dl.qrTitle': { es: 'Escanea y conoce el folleto', en: 'Scan and explore the brochure' },
+        'home.dl.qrDesc': { es: 'Apunta la cámara de tu celular al código', en: 'Point your phone\'s camera at the code' },
+
+        // ════════════════════════════════════════════
         //  HOME — TECNOLOGÍA
         // ════════════════════════════════════════════
         'home.tech.badge': { es: 'TECNOLOGÍA INNOVADORA', en: 'INNOVATIVE TECHNOLOGY' },

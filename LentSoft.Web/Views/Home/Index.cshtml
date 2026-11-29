@@ -82,6 +82,84 @@
         </section>
     }
 
+    <!-- ==================== DESCARGA APP Y MATERIALES ==================== -->
+    <section style="background: var(--gray-50); padding: 3.5rem 0;">
+        <div class="container" style="max-width: 1120px;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <span style="display: inline-block; background: var(--purple-100); color: var(--purple-700); padding: 0.3rem 0.75rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.75rem;" data-i18n="home.dl.badge">DESCARGAS</span>
+                <h2 style="color: var(--purple-900); margin: 0; font-size: 1.85rem;" data-i18n="home.dl.title">Lleva LentSoft contigo</h2>
+            </div>
+
+            <div style="background: white; border-radius: 1.25rem; box-shadow: var(--shadow-lg); border: 1px solid var(--purple-100); overflow: hidden;">
+                <div class="home-downloads-grid" style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 2.5rem; align-items: center; padding: 2.5rem;">
+                    <!-- Columna izquierda: Información y botones de descarga -->
+                    <div style="display: flex; flex-direction: column; gap: 1rem; text-align: left;">
+                        <h3 style="color: var(--purple-900); font-size: 1.4rem; font-weight: 800; margin: 0;" data-i18n="home.dl.appTitle">
+                            Descarga la app móvil
+                        </h3>
+                        <p style="color: var(--gray-600); font-size: 1rem; line-height: 1.6; margin: 0;" data-i18n="home.dl.appDesc">
+                            Disponible para Android 8.0 o superior. Consulta tus citas, facturas y la tienda desde tu celular.
+                        </p>
+                        <div class="home-downloads-buttons" style="display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.25rem;">
+                            <a href="~/downloads/LentSoft.apk" download="LentSoft.apk"
+                               style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; background: linear-gradient(135deg, var(--purple-600), var(--purple-800)); color: white; padding: 0.85rem 1.6rem; border-radius: 0.75rem; font-weight: 700; font-size: 0.95rem; text-decoration: none; box-shadow: 0 6px 16px rgba(124, 58, 237, 0.3); transition: transform 0.2s;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span data-i18n="home.dl.apk">Descargar APK</span>
+                            </a>
+                            <a href="~/downloads/Manual_Usuario_LentSoft.pdf" target="_blank" rel="noopener" download
+                               style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; background: white; color: var(--purple-700); border: 1.5px solid var(--purple-300); padding: 0.85rem 1.6rem; border-radius: 0.75rem; font-weight: 700; font-size: 0.95rem; text-decoration: none; transition: background 0.2s;">
+                                <icon name="file-text" />
+                                <span data-i18n="home.dl.manual">Manual de usuario</span>
+                            </a>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--gray-500); margin: 0.25rem 0 0 0; line-height: 1.5;" data-i18n="home.dl.hint">
+                            Si Android bloquea la instalación, habilita «Instalar apps desconocidas» para tu navegador.
+                        </p>
+                    </div>
+
+                    <!-- Columna derecha: Código QR y acceso al folleto -->
+                    <div class="home-downloads-qr-col" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-left: 1px solid var(--purple-100); padding-left: 2.5rem;">
+                        <a href="https://canva.link/cnk4wk175ei90dm" target="_blank" rel="noopener"
+                           style="display: inline-block; text-decoration: none; transition: transform 0.2s;"
+                           title="Ver folleto de LentSoft">
+                            <img src="~/img/qr-folleto.png" alt="Código QR del folleto de LentSoft"
+                                 style="width: 168px; height: 168px; object-fit: contain; background: white; border-radius: 0.75rem; border: 1px solid var(--purple-100); padding: 0.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.06); display: block;" />
+                        </a>
+                        <p style="font-weight: 700; color: var(--purple-800); font-size: 1.05rem; margin: 1rem 0 0.25rem 0;" data-i18n="home.dl.qrTitle">
+                            Escanea y conoce el folleto
+                        </p>
+                        <p style="font-size: 0.85rem; color: var(--gray-500); margin: 0;" data-i18n="home.dl.qrDesc">
+                            Apunta la cámara de tu celular al código
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <style>
+        @@media (max-width: 860px) {
+            .home-downloads-grid {
+                grid-template-columns: 1fr !important;
+                padding: 1.75rem !important;
+                gap: 2rem !important;
+            }
+            .home-downloads-qr-col {
+                border-left: none !important;
+                border-top: 1px solid var(--purple-100) !important;
+                padding-left: 0 !important;
+                padding-top: 2rem !important;
+            }
+            .home-downloads-buttons a {
+                width: 100% !important;
+            }
+        }
+    </style>
+
     <!-- ==================== TECNOLOGÍA INNOVADORA (MINI PRUEBA AR EN VIVO) ==================== -->
     @{
         var demoFrame = ViewBag.HomeFeaturedFrame as LentSoft.Web.Models.Entities.Product;
