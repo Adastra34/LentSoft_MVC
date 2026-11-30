@@ -467,15 +467,15 @@ public class ApiService : IApiService
                 }
             }
 
-            return "En este momento el servicio del asistente no pudo procesar tu respuesta. Por favor intenta más tarde.";
+            return LocalizationService.Instance.GetString("Chat_ErrProcesar");
         }
         catch (HttpRequestException)
         {
-            return "No se pudo conectar con el asistente de salud visual. Verifica tu conexión a internet.";
+            return LocalizationService.Instance.GetString("Chat_ErrConexion");
         }
         catch (Exception)
         {
-            return "Ocurrió un error al consultar el asistente virtual. Por favor intenta de nuevo.";
+            return LocalizationService.Instance.GetString("Chat_ErrGeneral");
         }
     }
 }
