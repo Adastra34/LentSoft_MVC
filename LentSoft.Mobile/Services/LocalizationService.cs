@@ -228,8 +228,14 @@ public class LocalizationService : ILocalizationService, INotifyPropertyChanged
             ["Register_LastNamePlaceholder"] = "Ej: Pérez",
             ["Register_DocNumberPlaceholder"] = "12345678",
             ["Register_PhonePlaceholder"] = "300 123 4567",
+            ["Register_EmailPlaceholder"] = "correo@ejemplo.com",
             ["Register_PasswordPlaceholder"] = "Mínimo 8 caracteres",
             ["Register_ConfirmPasswordPlaceholder"] = "Repite tu contraseña",
+
+            // Asistente Virtual / Chat
+            ["Chat_ErrProcesar"] = "En este momento el servicio del asistente no pudo procesar tu respuesta. Por favor intenta más tarde.",
+            ["Chat_ErrConexion"] = "No se pudo conectar con el asistente de salud visual. Verifica tu conexión a internet.",
+            ["Chat_ErrGeneral"] = "Ocurrió un error al consultar el asistente virtual. Por favor intenta de nuevo.",
 
             // Errores de API
             ["Api_Error_LoadProducts"] = "No fue posible cargar los productos. Por favor intenta de nuevo.",
@@ -516,8 +522,14 @@ public class LocalizationService : ILocalizationService, INotifyPropertyChanged
             ["Register_LastNamePlaceholder"] = "Ex: Doe",
             ["Register_DocNumberPlaceholder"] = "12345678",
             ["Register_PhonePlaceholder"] = "300 123 4567",
+            ["Register_EmailPlaceholder"] = "email@example.com",
             ["Register_PasswordPlaceholder"] = "Minimum 8 characters",
             ["Register_ConfirmPasswordPlaceholder"] = "Repeat your password",
+
+            // Asistente Virtual / Chat
+            ["Chat_ErrProcesar"] = "The assistant service could not process your response at this time. Please try again later.",
+            ["Chat_ErrConexion"] = "Unable to connect to the vision health assistant. Please check your internet connection.",
+            ["Chat_ErrGeneral"] = "An error occurred while consulting the virtual assistant. Please try again.",
 
             // Errores de API
             ["Api_Error_LoadProducts"] = "Unable to load products. Please try again.",
