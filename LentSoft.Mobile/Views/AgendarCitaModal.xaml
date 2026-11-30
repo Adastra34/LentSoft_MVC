@@ -73,7 +73,7 @@
                             <Picker ItemsSource="{Binding Servicios}"
                                     SelectedItem="{Binding SelectedServicio}"
                                     TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"
-                                    Title="Selecciona un servicio"
+                                    Title="{Binding [SelectService], Source={x:Static services:LocalizationService.Instance}}"
                                     TitleColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                     FontSize="13"
                                     VerticalOptions="Center"
@@ -147,7 +147,7 @@
                             Stroke="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}"
                             StrokeShape="RoundRectangle 8"
                             Padding="10,8">
-                        <Label Text="ℹ️ Horario: Lunes a Sábado de 8:00 a.m. a 6:00 p.m. Asignaremos automáticamente un optómetra disponible."
+                        <Label Text="{Binding [Agendar_NotaHorario], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="11"
                                TextColor="{AppThemeBinding Light={StaticResource PurpleDeep}, Dark=#A78BFA}"/>
                     </Border>

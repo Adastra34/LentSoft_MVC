@@ -232,40 +232,40 @@ public partial class AgendarCitaViewModel : ObservableObject
         // 1. Validar servicio
         if (string.IsNullOrWhiteSpace(SelectedServicio))
         {
-            ErrorMessage = "Por favor selecciona un servicio.";
-            await Shell.Current.DisplayAlert("Validación", ErrorMessage, "Entendido");
+            ErrorMessage = _locService.GetString("Agendar_Val_ServicioRequerido");
+            await Shell.Current.DisplayAlert(_locService.GetString("Agendar_Val_Validacion"), ErrorMessage, _locService.GetString("Understood"));
             return;
         }
 
         // 2. Validar que la fecha no sea anterior a hoy
         if (SelectedDate.Date < DateTime.Today)
         {
-            ErrorMessage = "No puedes agendar citas en fechas pasadas. Selecciona una fecha a partir de hoy.";
-            await Shell.Current.DisplayAlert("Fecha no válida", ErrorMessage, "Entendido");
+            ErrorMessage = _locService.GetString("Agendar_Val_FechaPasada");
+            await Shell.Current.DisplayAlert(_locService.GetString("Agendar_Val_FechaNoValida"), ErrorMessage, _locService.GetString("Understood"));
             return;
         }
 
         // 3. Validar domingo
         if (SelectedDate.DayOfWeek == DayOfWeek.Sunday)
         {
-            ErrorMessage = "La clínica atiende de lunes a sábado. No es posible agendar citas los domingos.";
-            await Shell.Current.DisplayAlert("Día no hábil", ErrorMessage, "Entendido");
+            ErrorMessage = _locService.GetString("Agendar_Val_Domingo");
+            await Shell.Current.DisplayAlert(_locService.GetString("Agendar_Val_DiaNoHabil"), ErrorMessage, _locService.GetString("Understood"));
             return;
         }
 
         // 4. Validar si hoy ya cerró
         if (SelectedDate.Date == DateTime.Today && now.Hour >= 17)
         {
-            ErrorMessage = "La clínica ya cerró su jornada de citas por el día de hoy (horario hasta las 6:00 p.m., última cita 5:00 p.m.). Por favor selecciona una fecha a partir de mañana.";
-            await Shell.Current.DisplayAlert("Clínica cerrada hoy", ErrorMessage, "Entendido");
+            ErrorMessage = _locService.GetString("Agendar_Val_CerradoHoy");
+            await Shell.Current.DisplayAlert(_locService.GetString("Agendar_Val_ClinicaCerrada"), ErrorMessage, _locService.GetString("Understood"));
             return;
         }
 
         // 5. Validar horario de atención (8:00 a.m. a 6:00 p.m., cita dura 60 min -> fin <= 18:00)
         if (SelectedTime < TimeSpan.FromHours(8) || SelectedTime + TimeSpan.FromMinutes(60) > TimeSpan.FromHours(18))
         {
-            ErrorMessage = "El horario de atención es únicamente de lunes a sábado, entre 8:00 a.m. y 6:00 p.m. La última cita disponible inicia a las 5:00 p.m.";
-            await Shell.Current.DisplayAlert("Horario no permitido", ErrorMessage, "Entendido");
+            ErrorMessage = _locService.GetString("Agendar_Val_FueraDeHorario");
+            await Shell.Current.DisplayAlert(_locService.GetString("Agendar_Val_HorarioNoPermitido"), ErrorMessage, _locService.GetString("Understood"));
             return;
         }
 
@@ -273,16 +273,16 @@ public partial class AgendarCitaViewModel : ObservableObject
         var fechaHora = SelectedDate.Date + SelectedTime;
         if (fechaHora <= now)
         {
-            ErrorMessage = $"La hora seleccionada ({SelectedTime:hh\\:mm}) ya pasó el día de hoy. Debe ser posterior a las {now:hh:mm tt}.";
-            await Shell.Current.DisplayAlert("Hora no válida", ErrorMessage, "Entendido");
+            ErrorMessage = string.Format(_locService.GetString("Agendar_Val_HoraPasada"), $"{SelectedTime:hh\\:mm}", $"{now:hh:mm tt}");
+            await Shell.Current.DisplayAlert(_locService.GetString("Agendar_Val_HoraNoValida"), ErrorMessage, _locService.GetString("Understood"));
             return;
         }
 
         // 7. Validar longitud de notas
         if (!string.IsNullOrWhiteSpace(Notas) && Notas.Length > 500)
         {
-            ErrorMessage = "El motivo de consulta u observaciones no puede superar los 500 caracteres.";
-            await Shell.Current.DisplayAlert("Validación de notas", ErrorMessage, "Entendido");
+            ErrorMessage = _locService.GetString("Agendar_Val_NotasMax");
+            await Shell.Current.DisplayAlert(_locService.GetString("Agendar_Val_Notas"), ErrorMessage, _locService.GetString("Understood"));
             return;
         }
 

@@ -29,7 +29,7 @@ public class ApiService : IApiService
             if (!response.IsSuccessStatusCode)
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                string errorMsg = "Credenciales incorrectas o error en el inicio de sesión.";
+                string errorMsg = LocalizationService.Instance.GetString("Login_Error");
                 try
                 {
                     using var doc = JsonDocument.Parse(errorContent);
@@ -51,11 +51,11 @@ public class ApiService : IApiService
                 }
             }
 
-            return result ?? new AuthResultDto { Message = "Respuesta vacía del servidor." };
+            return result ?? new AuthResultDto { Message = LocalizationService.Instance.GetString("Error_Generic") };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return new AuthResultDto { Message = ex.Message };
+            return new AuthResultDto { Message = LocalizationService.Instance.GetString("Error_NoConnection") };
         }
     }
 
@@ -84,7 +84,7 @@ public class ApiService : IApiService
             if (!response.IsSuccessStatusCode)
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                string errorMsg = "No se pudo registrar el usuario.";
+                string errorMsg = LocalizationService.Instance.GetString("Register_Error");
                 try
                 {
                     using var doc = JsonDocument.Parse(errorContent);
@@ -106,11 +106,11 @@ public class ApiService : IApiService
                 }
             }
 
-            return result ?? new AuthResultDto { Message = "Registro exitoso pero no se obtuvo respuesta del servidor." };
+            return result ?? new AuthResultDto { Message = LocalizationService.Instance.GetString("Error_Generic") };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return new AuthResultDto { Message = ex.Message };
+            return new AuthResultDto { Message = LocalizationService.Instance.GetString("Error_NoConnection") };
         }
     }
 
@@ -169,12 +169,12 @@ public class ApiService : IApiService
             var response = await _httpClient.GetAsync(url);
             if (!response.IsSuccessStatusCode)
             {
-                string msg = await TryExtractMessageAsync(response) ?? "No fue posible cargar los productos. Por favor intenta de nuevo.";
+                string msg = await TryExtractMessageAsync(response) ?? LocalizationService.Instance.GetString("Api_Error_LoadProducts");
                 throw new ApiUnavailableException(msg);
             }
 
             var products = await response.Content.ReadFromJsonAsync<List<ProductDto>>();
-            return products ?? throw new ApiUnavailableException("No se pudieron cargar los datos de productos.");
+            return products ?? throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_LoadProductsData"));
         }
         catch (ApiUnavailableException)
         {
@@ -182,15 +182,15 @@ public class ApiService : IApiService
         }
         catch (JsonException ex)
         {
-            throw new ApiUnavailableException("Respuesta inválida del servidor al cargar los productos.", ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_InvalidProductsResponse"), ex);
         }
         catch (HttpRequestException ex)
         {
-            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"), ex);
         }
         catch (Exception ex)
         {
-            throw new ApiUnavailableException("Ocurrió un error de conexión al cargar los productos. Por favor intenta de nuevo.", ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_ConnectionProducts"), ex);
         }
     }
 
@@ -213,12 +213,12 @@ public class ApiService : IApiService
             var response = await _httpClient.GetAsync(ApiEndpoints.Invoices);
             if (!response.IsSuccessStatusCode)
             {
-                string msg = await TryExtractMessageAsync(response) ?? "No fue posible cargar las facturas. Por favor intenta de nuevo.";
+                string msg = await TryExtractMessageAsync(response) ?? LocalizationService.Instance.GetString("Api_Error_LoadInvoices");
                 throw new ApiUnavailableException(msg);
             }
 
             var invoices = await response.Content.ReadFromJsonAsync<List<InvoiceDto>>();
-            return invoices ?? throw new ApiUnavailableException("No se pudieron cargar los datos de las facturas.");
+            return invoices ?? throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_LoadInvoicesData"));
         }
         catch (ApiUnavailableException)
         {
@@ -226,15 +226,15 @@ public class ApiService : IApiService
         }
         catch (JsonException ex)
         {
-            throw new ApiUnavailableException("Respuesta inválida del servidor al cargar las facturas.", ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_InvalidInvoicesResponse"), ex);
         }
         catch (HttpRequestException ex)
         {
-            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"), ex);
         }
         catch (Exception ex)
         {
-            throw new ApiUnavailableException("Ocurrió un error de conexión al cargar las facturas. Por favor intenta de nuevo.", ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_ConnectionInvoices"), ex);
         }
     }
 
@@ -245,12 +245,12 @@ public class ApiService : IApiService
             var response = await _httpClient.GetAsync(ApiEndpoints.Appointments);
             if (!response.IsSuccessStatusCode)
             {
-                string msg = await TryExtractMessageAsync(response) ?? "No fue posible cargar las citas. Por favor intenta de nuevo.";
+                string msg = await TryExtractMessageAsync(response) ?? LocalizationService.Instance.GetString("Api_Error_LoadAppointments");
                 throw new ApiUnavailableException(msg);
             }
 
             var appointments = await response.Content.ReadFromJsonAsync<AppointmentsResponseDto>();
-            return appointments ?? throw new ApiUnavailableException("No se pudieron cargar los datos de las citas.");
+            return appointments ?? throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_LoadAppointmentsData"));
         }
         catch (ApiUnavailableException)
         {
@@ -258,15 +258,15 @@ public class ApiService : IApiService
         }
         catch (JsonException ex)
         {
-            throw new ApiUnavailableException("Respuesta inválida del servidor al cargar las citas.", ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_InvalidAppointmentsResponse"), ex);
         }
         catch (HttpRequestException ex)
         {
-            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"), ex);
         }
         catch (Exception ex)
         {
-            throw new ApiUnavailableException("Ocurrió un error de conexión al cargar las citas. Por favor intenta de nuevo.", ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_ConnectionAppointments"), ex);
         }
     }
 
@@ -283,7 +283,7 @@ public class ApiService : IApiService
 
             if (!response.IsSuccessStatusCode)
             {
-                string errorMsg = await TryExtractMessageAsync(response) ?? "Error al agendar la cita. Por favor intenta de nuevo.";
+                string errorMsg = await TryExtractMessageAsync(response) ?? LocalizationService.Instance.GetString("Api_Error_CreateAppointment");
                 throw new ApiUnavailableException(errorMsg);
             }
 
@@ -295,11 +295,11 @@ public class ApiService : IApiService
         }
         catch (HttpRequestException)
         {
-            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.");
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"));
         }
         catch (Exception ex)
         {
-            throw new ApiUnavailableException(ex.Message, ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_Generic"), ex);
         }
     }
 
@@ -310,7 +310,7 @@ public class ApiService : IApiService
             var response = await _httpClient.PutAsync($"{ApiEndpoints.Appointments}/{id}/cancel", null);
             if (!response.IsSuccessStatusCode)
             {
-                string errorMsg = await TryExtractMessageAsync(response) ?? "Error al cancelar la cita. Por favor intenta de nuevo.";
+                string errorMsg = await TryExtractMessageAsync(response) ?? LocalizationService.Instance.GetString("Api_Error_CancelAppointment");
                 throw new ApiUnavailableException(errorMsg);
             }
 
@@ -322,11 +322,11 @@ public class ApiService : IApiService
         }
         catch (HttpRequestException)
         {
-            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.");
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"));
         }
         catch (Exception ex)
         {
-            throw new ApiUnavailableException(ex.Message, ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_Generic"), ex);
         }
     }
 
@@ -341,7 +341,7 @@ public class ApiService : IApiService
 
             if (!response.IsSuccessStatusCode)
             {
-                string errorMsg = await TryExtractMessageAsync(response) ?? "Error al reprogramar la cita. Por favor intenta de nuevo.";
+                string errorMsg = await TryExtractMessageAsync(response) ?? LocalizationService.Instance.GetString("Api_Error_RescheduleAppointment");
                 throw new ApiUnavailableException(errorMsg);
             }
 
@@ -353,11 +353,11 @@ public class ApiService : IApiService
         }
         catch (HttpRequestException)
         {
-            throw new ApiUnavailableException("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.");
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"));
         }
         catch (Exception ex)
         {
-            throw new ApiUnavailableException(ex.Message, ex);
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_Generic"), ex);
         }
     }
 
@@ -408,13 +408,13 @@ public class ApiService : IApiService
 
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
-            throw new UnauthorizedAccessException("Sesión expirada o no autorizada. Por favor inicia sesión nuevamente.");
+            throw new UnauthorizedAccessException(LocalizationService.Instance.GetString("Api_Error_Unauthorized"));
         }
 
         if (!response.IsSuccessStatusCode)
         {
             var errorContent = await response.Content.ReadAsStringAsync(ct);
-            string errorMsg = "No fue posible consultar tu fórmula médica en este momento.";
+            string errorMsg = LocalizationService.Instance.GetString("Api_Error_LoadFormula");
             try
             {
                 using var doc = JsonDocument.Parse(errorContent);
@@ -430,7 +430,7 @@ public class ApiService : IApiService
         }
 
         var formula = await response.Content.ReadFromJsonAsync<FormulaOpticaDto>(cancellationToken: ct);
-        return formula ?? new FormulaOpticaDto { HasFormula = false, Message = "No se recibió información de prescripción." };
+        return formula ?? new FormulaOpticaDto { HasFormula = false, Message = LocalizationService.Instance.GetString("Perfil_NoFormulaTitle") };
     }
 
     public async Task<string> AskChatBotAsync(string mensaje, List<ChatMessageDto>? history = null)
