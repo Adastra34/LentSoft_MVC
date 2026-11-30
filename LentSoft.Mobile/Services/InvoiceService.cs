@@ -30,15 +30,20 @@ public class InvoiceService : IInvoiceService
     {
         if (apiInvoices == null) return;
 
+        bool hasAdded = false;
         foreach (var inv in apiInvoices)
         {
             if (!_invoices.Any(i => i.NumeroFactura == inv.NumeroFactura || i.Id == inv.Id))
             {
                 _invoices.Add(inv);
+                hasAdded = true;
             }
         }
 
-        InvoicesChanged?.Invoke(this, EventArgs.Empty);
+        if (hasAdded)
+        {
+            InvoicesChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public void Clear()

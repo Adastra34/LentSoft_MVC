@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace LentSoft.Mobile.Services;
 
@@ -27,25 +28,33 @@ public class AuthenticatedHttpClientHandler : DelegatingHandler
         {
             response = await base.SendAsync(request, cancellationToken);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException ex)
         {
-            return new HttpResponseMessage(HttpStatusCode.GatewayTimeout)
+            if (ex is TaskCanceledException { InnerException: TimeoutException })
             {
-                Content = new StringContent("{\"message\": \"El servidor tardó demasiado en responder (más de 15 segundos). Intenta de nuevo.\"}", System.Text.Encoding.UTF8, "application/json")
-            };
+                string timeoutMsg = LocalizationService.Instance.GetString("Error_Timeout");
+                return new HttpResponseMessage(HttpStatusCode.GatewayTimeout)
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(new { message = timeoutMsg }), System.Text.Encoding.UTF8, "application/json")
+                };
+            }
+
+            throw;
         }
         catch (HttpRequestException)
         {
+            string noConnMsg = LocalizationService.Instance.GetString("Error_NoConnection");
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
-                Content = new StringContent("{\"message\": \"No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.\"}", System.Text.Encoding.UTF8, "application/json")
+                Content = new StringContent(JsonSerializer.Serialize(new { message = noConnMsg }), System.Text.Encoding.UTF8, "application/json")
             };
         }
         catch (Exception)
         {
+            string noConnMsg = LocalizationService.Instance.GetString("Error_NoConnection");
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
-                Content = new StringContent("{\"message\": \"No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.\"}", System.Text.Encoding.UTF8, "application/json")
+                Content = new StringContent(JsonSerializer.Serialize(new { message = noConnMsg }), System.Text.Encoding.UTF8, "application/json")
             };
         }
 

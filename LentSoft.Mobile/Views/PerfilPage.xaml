@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:LentSoft.Mobile.ViewModels"
              xmlns:models="clr-namespace:LentSoft.Mobile.Models"
+             xmlns:services="clr-namespace:LentSoft.Mobile.Services"
              x:Class="LentSoft.Mobile.Views.PerfilPage"
              x:DataType="vm:PerfilViewModel"
              Shell.NavBarIsVisible="False"
@@ -160,7 +161,7 @@
                                 <TapGestureRecognizer Command="{Binding MenuItemSelectedCommand}" CommandParameter="Tema"/>
                             </Grid.GestureRecognizers>
                             <Image Grid.Column="0" Source="icon_palette_purple.svg" WidthRequest="20" HeightRequest="20" VerticalOptions="Center"/>
-                            <Label Grid.Column="1" Text="Tema de la App / App Theme" FontSize="15" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}" VerticalOptions="Center"/>
+                            <Label Grid.Column="1" Text="{Binding [Perfil_ThemeLabel], Source={x:Static services:LocalizationService.Instance}}" FontSize="15" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}" VerticalOptions="Center"/>
                             <Border Grid.Column="2" BackgroundColor="{StaticResource Purple}" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="8,4">
                                 <Label Text="{Binding CurrentThemeDisplay}" FontSize="11" FontAttributes="Bold" TextColor="White"/>
                             </Border>
@@ -211,7 +212,7 @@
                                    FontSize="13"
                                    FontAttributes="Bold"
                                    TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
-                            <Label Text="Salud visual de alta precisión · Bogotá, Colombia"
+                            <Label Text="{Binding [Perfil_Subtitle], Source={x:Static services:LocalizationService.Instance}}"
                                    FontSize="11"
                                    TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
                         </VerticalStackLayout>
@@ -299,13 +300,13 @@
                         <CollectionView.EmptyView>
                             <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="30">
                                 <Image Source="icon_heart.svg" WidthRequest="36" HeightRequest="36" HorizontalOptions="Center"/>
-                                <Label Text="Aún no tienes productos favoritos" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalOptions="Center"/>
-                                <Label Text="Toca el ícono de corazón en cualquier producto para guardarlo aquí." FontSize="12" TextColor="{StaticResource Muted}" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+                                <Label Text="{Binding [Perfil_EmptyFavoritesTitle], Source={x:Static services:LocalizationService.Instance}}" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalOptions="Center"/>
+                                <Label Text="{Binding [Perfil_EmptyFavoritesDesc], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" TextColor="{StaticResource Muted}" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
                             </VerticalStackLayout>
                         </CollectionView.EmptyView>
                     </CollectionView>
 
-                    <Button Grid.Row="2" Text="Cerrar" Command="{Binding CloseFavoritesCommand}" BackgroundColor="{StaticResource Purple}" TextColor="White" FontAttributes="Bold" CornerRadius="12" HeightRequest="44"/>
+                    <Button Grid.Row="2" Text="{Binding [Close], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding CloseFavoritesCommand}" BackgroundColor="{StaticResource Purple}" TextColor="White" FontAttributes="Bold" CornerRadius="12" HeightRequest="44"/>
                 </Grid>
             </Border>
         </Grid>
@@ -370,7 +371,7 @@
                                         <Label Text="{Binding ItemsSummary}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" LineBreakMode="WordWrap"/>
 
                                         <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                                            <Label Grid.Column="0" Text="Total:" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                            <Label Grid.Column="0" Text="{Binding [Perfil_TotalLabel], Source={x:Static services:LocalizationService.Instance}}" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                             <Label Grid.Column="1" Text="{Binding DisplayTotal}" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
                                         </Grid>
                                     </VerticalStackLayout>
@@ -381,13 +382,13 @@
                         <CollectionView.EmptyView>
                             <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="30">
                                 <Image Source="icon_package_purple.svg" WidthRequest="36" HeightRequest="36" HorizontalOptions="Center"/>
-                                <Label Text="Aún no has realizado pedidos" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalOptions="Center"/>
-                                <Label Text="Tus compras realizadas en la tienda aparecerán en esta sección." FontSize="12" TextColor="{StaticResource Muted}" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+                                <Label Text="{Binding [Perfil_EmptyOrdersTitle], Source={x:Static services:LocalizationService.Instance}}" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalOptions="Center"/>
+                                <Label Text="{Binding [Perfil_EmptyOrdersDesc], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" TextColor="{StaticResource Muted}" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
                             </VerticalStackLayout>
                         </CollectionView.EmptyView>
                     </CollectionView>
 
-                    <Button Grid.Row="2" Text="Cerrar" Command="{Binding CloseOrdersCommand}" BackgroundColor="{StaticResource Purple}" TextColor="White" FontAttributes="Bold" CornerRadius="12" HeightRequest="44"/>
+                    <Button Grid.Row="2" Text="{Binding [Close], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding CloseOrdersCommand}" BackgroundColor="{StaticResource Purple}" TextColor="White" FontAttributes="Bold" CornerRadius="12" HeightRequest="44"/>
                 </Grid>
             </Border>
         </Grid>
@@ -439,12 +440,12 @@
                                            Color="{StaticResource Purple}"
                                            WidthRequest="40"
                                            HeightRequest="40"/>
-                        <Label Text="Consultando tu fórmula médica..."
+                        <Label Text="{Binding [Perfil_LoadingFormula], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="13"
                                FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"
                                HorizontalOptions="Center"/>
-                        <Label Text="Conectando de forma segura con el servidor"
+                        <Label Text="{Binding [Perfil_ConnectingSecurely], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="11"
                                TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                HorizontalOptions="Center"/>
@@ -464,7 +465,7 @@
                                     StrokeShape="RoundRectangle 6"
                                     Padding="8,4"
                                     IsVisible="{Binding IsFormulaFromCache}">
-                                <Label Text="Modo sin conexión · Mostrando última fórmula sincronizada"
+                                <Label Text="{Binding [Perfil_FormulaOfflineNotice], Source={x:Static services:LocalizationService.Instance}}"
                                        FontSize="10"
                                        FontAttributes="Bold"
                                        TextColor="#92400E"
@@ -501,21 +502,21 @@
                             <!-- Prescription Table Grid -->
                             <Grid ColumnDefinitions="*,*,*,*,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="4">
                                 <!-- Table Header -->
-                                <Label Grid.Row="0" Grid.Column="0" Text="Ojo" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
-                                <Label Grid.Row="0" Grid.Column="1" Text="ESF" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" HorizontalOptions="Center"/>
-                                <Label Grid.Row="0" Grid.Column="2" Text="CIL" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" HorizontalOptions="Center"/>
-                                <Label Grid.Row="0" Grid.Column="3" Text="EJE" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" HorizontalOptions="Center"/>
-                                <Label Grid.Row="0" Grid.Column="4" Text="DP" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" HorizontalOptions="Center"/>
+                                <Label Grid.Row="0" Grid.Column="0" Text="{Binding [Formula_Eye], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
+                                <Label Grid.Row="0" Grid.Column="1" Text="{Binding [Formula_Sphere], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" HorizontalOptions="Center"/>
+                                <Label Grid.Row="0" Grid.Column="2" Text="{Binding [Formula_Cylinder], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" HorizontalOptions="Center"/>
+                                <Label Grid.Row="0" Grid.Column="3" Text="{Binding [Formula_Axis], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" HorizontalOptions="Center"/>
+                                <Label Grid.Row="0" Grid.Column="4" Text="{Binding [Formula_PD], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" HorizontalOptions="Center"/>
 
                                 <!-- OD (Right Eye) -->
-                                <Label Grid.Row="1" Grid.Column="0" Text="OD (Der.)" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                <Label Grid.Row="1" Grid.Column="0" Text="{Binding [Formula_OD], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                 <Label Grid.Row="1" Grid.Column="1" Text="{Binding Formula.DisplayEsferaOD}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" HorizontalOptions="Center"/>
                                 <Label Grid.Row="1" Grid.Column="2" Text="{Binding Formula.DisplayCilindroOD}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" HorizontalOptions="Center"/>
                                 <Label Grid.Row="1" Grid.Column="3" Text="{Binding Formula.DisplayEjeOD}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" HorizontalOptions="Center"/>
                                 <Label Grid.Row="1" Grid.Column="4" Text="{Binding Formula.DisplayDistanciaPupilar}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" HorizontalOptions="Center"/>
 
                                 <!-- OI (Left Eye) -->
-                                <Label Grid.Row="2" Grid.Column="0" Text="OI (Izq.)" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                <Label Grid.Row="2" Grid.Column="0" Text="{Binding [Formula_OI], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                 <Label Grid.Row="2" Grid.Column="1" Text="{Binding Formula.DisplayEsferaOI}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" HorizontalOptions="Center"/>
                                 <Label Grid.Row="2" Grid.Column="2" Text="{Binding Formula.DisplayCilindroOI}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" HorizontalOptions="Center"/>
                                 <Label Grid.Row="2" Grid.Column="3" Text="{Binding Formula.DisplayEjeOI}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" HorizontalOptions="Center"/>
@@ -570,18 +571,18 @@
                                    WidthRequest="48"
                                    HeightRequest="48"
                                    HorizontalOptions="Center"/>
-                            <Label Text="No tienes una fórmula médica registrada"
+                            <Label Text="{Binding [Perfil_NoFormulaTitle], Source={x:Static services:LocalizationService.Instance}}"
                                    FontSize="15"
                                    FontAttributes="Bold"
                                    TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"
                                    HorizontalOptions="Center"
                                    HorizontalTextAlignment="Center"/>
-                            <Label Text="Agenda tu cita de optometría con nuestros especialistas para obtener tu prescripción personalizada."
+                            <Label Text="{Binding [Perfil_NoFormulaDesc], Source={x:Static services:LocalizationService.Instance}}"
                                    FontSize="12"
                                    TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                    HorizontalOptions="Center"
                                    HorizontalTextAlignment="Center"/>
-                            <Button Text="Agendar Cita Médica"
+                            <Button Text="{Binding [Perfil_ScheduleAppointment], Source={x:Static services:LocalizationService.Instance}}"
                                     Command="{Binding GoToAgendarCitaFromFormulaCommand}"
                                     BackgroundColor="{StaticResource Purple}"
                                     TextColor="White"
@@ -600,7 +601,7 @@
                             Padding="16"
                             IsVisible="{Binding HasFormulaError}">
                         <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
-                            <Label Text="No fue posible cargar tu fórmula"
+                            <Label Text="{Binding [Perfil_FormulaErrorTitle], Source={x:Static services:LocalizationService.Instance}}"
                                    FontSize="14"
                                    FontAttributes="Bold"
                                    TextColor="#BE123C"
@@ -612,7 +613,7 @@
                                    HorizontalOptions="Center"
                                    HorizontalTextAlignment="Center"
                                    LineBreakMode="WordWrap"/>
-                            <Button Text="Reintentar"
+                            <Button Text="{Binding [Retry], Source={x:Static services:LocalizationService.Instance}}"
                                     Command="{Binding RetryLoadFormulaCommand}"
                                     BackgroundColor="{StaticResource Purple}"
                                     TextColor="White"
@@ -623,7 +624,7 @@
                         </VerticalStackLayout>
                     </Border>
 
-                    <Button Text="Cerrar"
+                    <Button Text="{Binding [Close], Source={x:Static services:LocalizationService.Instance}}"
                             Command="{Binding CloseFormulaCommand}"
                             BackgroundColor="{AppThemeBinding Light={StaticResource Lavender}, Dark={StaticResource DarkInnerBoxBg}}"
                             TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"
