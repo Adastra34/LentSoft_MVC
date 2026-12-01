@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using LentSoft.Mobile.Services;
 
 namespace LentSoft.Mobile.ViewModels;
@@ -110,12 +111,37 @@ public partial class AgendarCitaViewModel : ObservableObject
         }
     }
 
+    private static TimeZoneInfo ObtenerZonaHorariaColombia()
+    {
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
+        }
+        catch
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById("America/Bogota");
+            }
+            catch
+            {
+                return TimeZoneInfo.CreateCustomTimeZone("ColombiaFallback", TimeSpan.FromHours(-5), "Colombia Time", "Colombia Time");
+            }
+        }
+    }
+
+    private static DateTime ObtenerAhoraColombia()
+    {
+        var col = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ObtenerZonaHorariaColombia());
+        return DateTime.SpecifyKind(col, DateTimeKind.Unspecified);
+    }
+
     private void InitializeDates()
     {
-        MinimumDate = DateTime.Today;
-        MaximumDate = DateTime.Today.AddMonths(6);
+        var now = ObtenerAhoraColombia();
+        MinimumDate = now.Date;
+        MaximumDate = now.Date.AddMonths(6);
 
-        var now = DateTime.Now;
         // Si hoy es domingo o ya pasaron las 5:00 PM, pasar al siguiente día hábil
         if (now.DayOfWeek == DayOfWeek.Sunday || now.Hour >= 17)
         {
@@ -150,10 +176,10 @@ public partial class AgendarCitaViewModel : ObservableObject
 
     private void UpdateValidationHints()
     {
-        var now = DateTime.Now;
+        var now = ObtenerAhoraColombia();
 
         // Validación de Fecha
-        if (SelectedDate.Date < DateTime.Today)
+        if (SelectedDate.Date < now.Date)
         {
             DateValidationHint = "No puedes seleccionar una fecha anterior al día de hoy.";
             DateHintColor = "#DC2626";
@@ -163,12 +189,12 @@ public partial class AgendarCitaViewModel : ObservableObject
             DateValidationHint = "Los domingos no hay atención (Atendemos de Lunes a Sábado).";
             DateHintColor = "#DC2626";
         }
-        else if (SelectedDate.Date == DateTime.Today && now.Hour >= 17)
+        else if (SelectedDate.Date == now.Date && now.Hour >= 17)
         {
             DateValidationHint = "La clínica ya cerró citas por el día de hoy (última cita a las 5:00 p.m.).";
             DateHintColor = "#DC2626";
         }
-        else if (SelectedDate.Date == DateTime.Today)
+        else if (SelectedDate.Date == now.Date)
         {
             DateValidationHint = $"Cita para hoy (debe ser posterior a las {now:hh:mm tt})";
             DateHintColor = "#D97706";
@@ -185,7 +211,7 @@ public partial class AgendarCitaViewModel : ObservableObject
             TimeValidationHint = "Horario fuera de servicio (Atención: 8:00 a.m. a 6:00 p.m., última cita 5:00 p.m.)";
             TimeHintColor = "#DC2626";
         }
-        else if (SelectedDate.Date == DateTime.Today && SelectedTime <= now.TimeOfDay)
+        else if (SelectedDate.Date == now.Date && SelectedTime <= now.TimeOfDay)
         {
             TimeValidationHint = $"Hora ya pasada hoy. Debe ser posterior a las {now:hh:mm tt}.";
             TimeHintColor = "#DC2626";
@@ -227,7 +253,7 @@ public partial class AgendarCitaViewModel : ObservableObject
         if (IsBusy) return;
 
         ErrorMessage = null;
-        var now = DateTime.Now;
+        var now = ObtenerAhoraColombia();
 
         // 1. Validar servicio
         if (string.IsNullOrWhiteSpace(SelectedServicio))
@@ -237,8 +263,8 @@ public partial class AgendarCitaViewModel : ObservableObject
             return;
         }
 
-        // 2. Validar que la fecha no sea anterior a hoy
-        if (SelectedDate.Date < DateTime.Today)
+        // 2. Validar que la fecha no sea anterior a hoy (Colombia)
+        if (SelectedDate.Date < now.Date)
         {
             ErrorMessage = _locService.GetString("Agendar_Val_FechaPasada");
             await Shell.Current.DisplayAlert(_locService.GetString("Agendar_Val_FechaNoValida"), ErrorMessage, _locService.GetString("Understood"));
@@ -254,7 +280,7 @@ public partial class AgendarCitaViewModel : ObservableObject
         }
 
         // 4. Validar si hoy ya cerró
-        if (SelectedDate.Date == DateTime.Today && now.Hour >= 17)
+        if (SelectedDate.Date == now.Date && now.Hour >= 17)
         {
             ErrorMessage = _locService.GetString("Agendar_Val_CerradoHoy");
             await Shell.Current.DisplayAlert(_locService.GetString("Agendar_Val_ClinicaCerrada"), ErrorMessage, _locService.GetString("Understood"));
@@ -269,8 +295,8 @@ public partial class AgendarCitaViewModel : ObservableObject
             return;
         }
 
-        // 6. Validar que si es hoy, la hora sea estrictamente posterior a la hora actual
-        var fechaHora = SelectedDate.Date + SelectedTime;
+        // 6. Validar que si es hoy, la hora sea estrictamente posterior a la hora actual y enviar sin conversión a UTC
+        var fechaHora = DateTime.SpecifyKind(SelectedDate.Date + SelectedTime, DateTimeKind.Unspecified);
         if (fechaHora <= now)
         {
             ErrorMessage = string.Format(_locService.GetString("Agendar_Val_HoraPasada"), $"{SelectedTime:hh\\:mm}", $"{now:hh:mm tt}");
@@ -322,6 +348,7 @@ public partial class AgendarCitaViewModel : ObservableObject
             CitaId = 0;
             IsRescheduling = false;
 
+            WeakReferenceMessenger.Default.Send(new AppointmentsChangedMessage());
             await Shell.Current.GoToAsync("..");
         }
         catch (Exception ex)
