@@ -93,7 +93,7 @@
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular"/>
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray500}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}" />
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
         <Setter Property="VisualStateManager.VisualStateGroups">
@@ -115,7 +115,7 @@
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular"/>
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray500}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}" />
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
         <Setter Property="VisualStateManager.VisualStateGroups">
@@ -476,9 +476,9 @@
 
     <Style x:Key="InputContainer" TargetType="Border">
         <Setter Property="StrokeShape" Value="RoundRectangle 12"/>
-        <Setter Property="Stroke" Value="{StaticResource Line}"/>
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource LightLineColor}, Dark={StaticResource DarkLineColor}}"/>
         <Setter Property="StrokeThickness" Value="1.5"/>
-        <Setter Property="BackgroundColor" Value="{StaticResource White}"/>
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightInputBg}, Dark={StaticResource DarkInputBg}}"/>
         <Setter Property="Padding" Value="12,4"/>
         <Setter Property="HeightRequest" Value="50"/>
     </Style>
@@ -492,8 +492,8 @@
 
     <Style x:Key="CategoryChipInactive" TargetType="Border">
         <Setter Property="StrokeShape" Value="RoundRectangle 20"/>
-        <Setter Property="Stroke" Value="{StaticResource Line}"/>
-        <Setter Property="BackgroundColor" Value="{StaticResource White}"/>
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource LightLineColor}, Dark={StaticResource DarkLineColor}}"/>
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightInputBg}, Dark={StaticResource DarkInputBg}}"/>
         <Setter Property="Padding" Value="14,8"/>
     </Style>
 </ResourceDictionary>

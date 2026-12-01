@@ -13,6 +13,7 @@ public class CheckoutService : ICheckoutService
 {
     private readonly LentSoftDbContext _context;
     private readonly IPasarelaPagoService _pasarelaPagoService;
+    private readonly IInvoiceService? _invoiceService;
     private readonly ILogger<CheckoutService>? _logger;
 
     private const int MaxTransientRetries = 2;
@@ -20,11 +21,21 @@ public class CheckoutService : ICheckoutService
     public CheckoutService(
         LentSoftDbContext context,
         IPasarelaPagoService pasarelaPagoService,
+        IInvoiceService? invoiceService = null,
         ILogger<CheckoutService>? logger = null)
     {
         _context = context;
         _pasarelaPagoService = pasarelaPagoService;
+        _invoiceService = invoiceService;
         _logger = logger;
+    }
+
+    public CheckoutService(
+        LentSoftDbContext context,
+        IPasarelaPagoService pasarelaPagoService,
+        ILogger<CheckoutService>? logger)
+        : this(context, pasarelaPagoService, null, logger)
+    {
     }
 
     public async Task<CheckoutConfirmResult> ConfirmarCompraAsync(int userId, CheckoutConfirmRequest request, Cart? fallbackCart = null)
@@ -238,6 +249,12 @@ public class CheckoutService : ICheckoutService
             _context.PagosVentas.Add(pago);
 
             await _context.SaveChangesAsync();
+
+            if (_invoiceService != null)
+            {
+                await _invoiceService.CreateAsync(new Invoice { OrderId = order.Id });
+            }
+
             await transaction.CommitAsync();
 
             return new CheckoutConfirmResult

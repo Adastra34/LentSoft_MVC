@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace LentSoft.Mobile.Services;
 
@@ -27,18 +28,33 @@ public class AuthenticatedHttpClientHandler : DelegatingHandler
         {
             response = await base.SendAsync(request, cancellationToken);
         }
-        catch (HttpRequestException ex)
+        catch (OperationCanceledException ex)
         {
+            if (ex is TaskCanceledException { InnerException: TimeoutException })
+            {
+                string timeoutMsg = LocalizationService.Instance.GetString("Error_Timeout");
+                return new HttpResponseMessage(HttpStatusCode.GatewayTimeout)
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(new { message = timeoutMsg }), System.Text.Encoding.UTF8, "application/json")
+                };
+            }
+
+            throw;
+        }
+        catch (HttpRequestException)
+        {
+            string noConnMsg = LocalizationService.Instance.GetString("Error_NoConnection");
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
-                Content = new StringContent($"{{\"message\": \"No hay conexión con el servidor: {ex.Message}\"}}")
+                Content = new StringContent(JsonSerializer.Serialize(new { message = noConnMsg }), System.Text.Encoding.UTF8, "application/json")
             };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return new HttpResponseMessage(HttpStatusCode.InternalServerError)
+            string noConnMsg = LocalizationService.Instance.GetString("Error_NoConnection");
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
-                Content = new StringContent($"{{\"message\": \"Error de red: {ex.Message}\"}}")
+                Content = new StringContent(JsonSerializer.Serialize(new { message = noConnMsg }), System.Text.Encoding.UTF8, "application/json")
             };
         }
 

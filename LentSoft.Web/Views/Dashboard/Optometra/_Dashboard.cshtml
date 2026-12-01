@@ -168,7 +168,7 @@
                                         <td style="font-weight: 700; color: var(--purple-700);">#CIT-@c.Id</td>
                                         <td style="font-weight: 600; color: var(--gray-800);">@(c.User?.Nombre ?? "Paciente")</td>
                                         <td style="color: var(--gray-700);">@c.Servicio</td>
-                                        <td style="color: var(--gray-600);">@c.FechaHora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td style="color: var(--gray-600);">@c.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
                                         <td>
                                             @{
                                                 var st = c.Estado?.ToLower() ?? "pendiente";

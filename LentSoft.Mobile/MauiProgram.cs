@@ -32,24 +32,14 @@ public static class MauiProgram
         // ── Client Services ──
         builder.Services.AddSingleton<IAuthStorageService, AuthStorageService>();
         builder.Services.AddSingleton<ICartService, CartService>();
-        builder.Services.AddSingleton<ILocalizationService, LocalizationService>();
+        builder.Services.AddSingleton<ILocalizationService>(_ => LocalizationService.Instance);
         builder.Services.AddSingleton<IFavoriteService, FavoriteService>();
         builder.Services.AddSingleton<IOrderHistoryService, OrderHistoryService>();
         builder.Services.AddSingleton<IInvoiceService, InvoiceService>();
         builder.Services.AddSingleton<ISessionService, SessionService>();
         builder.Services.AddTransient<AuthenticatedHttpClientHandler>();
 
-        string baseUrl;
-        if (DeviceInfo.Platform == DevicePlatform.Android)
-        {
-            baseUrl = (DeviceInfo.DeviceType == DeviceType.Virtual)
-                ? "http://10.0.2.2:5000/"
-                : "http://172.16.6.121:5000/";
-        }
-        else
-        {
-            baseUrl = "http://localhost:5000/";
-        }
+        string baseUrl = ApiConfig.BaseUrl;
 
         var httpClientBuilder = builder.Services.AddHttpClient<IApiService, ApiService>(client =>
         {
@@ -58,7 +48,7 @@ public static class MauiProgram
         })
         .AddHttpMessageHandler<AuthenticatedHttpClientHandler>();
 
-#if ANDROID
+#if DEBUG && ANDROID
         httpClientBuilder.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
         {
             ServerCertificateCustomValidationCallback = (sender, cert, chain, sslPolicyErrors) => true

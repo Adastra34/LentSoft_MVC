@@ -1675,4 +1675,97 @@ public class OptometraModuloTests : IDisposable
         Assert.All(viewModel.Historiales, h => Assert.Equal(2, h.UserId));
         Assert.All(viewModel.Formulas, f => Assert.Equal(2, f.UserId));
     }
+
+    [Fact]
+    public async Task EditAppointment_CitaCompletada_NoPermiteCambiarEstado()
+    {
+        // Arrange
+        var controller = CreateController(optometraId: 3);
+
+        var fechaCita = DateTime.Today.AddDays(5).AddHours(10);
+        while (fechaCita.DayOfWeek == DayOfWeek.Sunday) fechaCita = fechaCita.AddDays(1);
+
+        var citaCompletada = new Appointment
+        {
+            UserId = 2,
+            OptometraId = 3,
+            Servicio = "Examen visual completo",
+            FechaHora = DateTime.SpecifyKind(fechaCita, DateTimeKind.Utc),
+            Estado = "completada",
+            Notas = "Nota inicial",
+            Activo = true
+        };
+        _context.Appointments.Add(citaCompletada);
+        await _context.SaveChangesAsync();
+
+        // Act: Intentar cambiar el estado a pendiente o cancelada
+        foreach (var estadoDestino in new[] { "pendiente", "confirmada", "cancelada" })
+        {
+            var editModel = new AppointmentFormViewModel
+            {
+                Id = citaCompletada.Id,
+                UserId = 2,
+                Servicio = "Examen visual completo",
+                FechaHora = fechaCita,
+                Estado = estadoDestino,
+                Notas = "Intento de cambio de estado"
+            };
+
+            var result = await controller.EditAppointment(editModel) as RedirectToActionResult;
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal("No se puede cambiar el estado de una cita completada.", controller.TempData["ErrorMessage"]);
+
+            var citaEnDb = await _context.Appointments.FindAsync(citaCompletada.Id);
+            Assert.NotNull(citaEnDb);
+            Assert.Equal("completada", citaEnDb.Estado);
+            Assert.Equal("Nota inicial", citaEnDb.Notas);
+        }
+    }
+
+    [Fact]
+    public async Task EditAppointment_CitaCompletada_PermiteEditarNotasManteniendoEstado()
+    {
+        // Arrange
+        var controller = CreateController(optometraId: 3);
+
+        var fechaCita = DateTime.Today.AddDays(-2).AddHours(10);
+        while (fechaCita.DayOfWeek == DayOfWeek.Sunday) fechaCita = fechaCita.AddDays(-1);
+
+        var citaCompletada = new Appointment
+        {
+            UserId = 2,
+            OptometraId = 3,
+            Servicio = "Examen visual completo",
+            FechaHora = DateTime.SpecifyKind(fechaCita, DateTimeKind.Utc),
+            Estado = "completada",
+            Notas = "Nota anterior",
+            Activo = true
+        };
+        _context.Appointments.Add(citaCompletada);
+        await _context.SaveChangesAsync();
+
+        // Act: Editar notas manteniendo estado completada (incluso con fecha pasada)
+        var editModel = new AppointmentFormViewModel
+        {
+            Id = citaCompletada.Id,
+            UserId = 2,
+            Servicio = "Examen visual completo",
+            FechaHora = fechaCita,
+            Estado = "completada",
+            Notas = "Paciente presenta mejoría con nueva fórmula."
+        };
+
+        var result = await controller.EditAppointment(editModel) as RedirectToActionResult;
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("Cita actualizada exitosamente.", controller.TempData["SuccessMessage"]);
+
+        var citaEnDb = await _context.Appointments.FindAsync(citaCompletada.Id);
+        Assert.NotNull(citaEnDb);
+        Assert.Equal("completada", citaEnDb.Estado);
+        Assert.Equal("Paciente presenta mejoría con nueva fórmula.", citaEnDb.Notas);
+    }
 }

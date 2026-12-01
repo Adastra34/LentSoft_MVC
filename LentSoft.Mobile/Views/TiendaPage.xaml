@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:LentSoft.Mobile.ViewModels"
              xmlns:models="clr-namespace:LentSoft.Mobile.Models"
+             xmlns:services="clr-namespace:LentSoft.Mobile.Services"
              x:Class="LentSoft.Mobile.Views.TiendaPage"
              x:DataType="vm:TiendaViewModel"
              Shell.NavBarIsVisible="False"
@@ -191,10 +192,44 @@
                 </HorizontalStackLayout>
             </ScrollView>
 
-            <!-- Product Grid: 2 Columns -->
-            <RefreshView Grid.Row="2"
-                         IsRefreshing="{Binding IsRefreshing}"
-                         Command="{Binding LoadProductsCommand}">
+            <!-- Product Grid Area: Error Banner + Grid -->
+            <Grid Grid.Row="2" RowDefinitions="Auto,*">
+                <!-- Error Banner with Retry Button -->
+                <Border Grid.Row="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource CoralLight}, Dark=#3D1B1B}"
+                        Stroke="{StaticResource Coral}"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="14,10"
+                        Margin="12,4,12,8"
+                        IsVisible="{Binding HasError}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="{Binding [ErrorTitle], Source={x:Static services:LocalizationService.Instance}}"
+                                   FontSize="13"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource Coral}"/>
+                            <Label Text="{Binding ErrorMessage}"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="{Binding [Retry], Source={x:Static services:LocalizationService.Instance}}"
+                                Command="{Binding LoadProductsCommand}"
+                                BackgroundColor="{StaticResource Coral}"
+                                TextColor="White"
+                                FontAttributes="Bold"
+                                FontSize="12"
+                                CornerRadius="8"
+                                HeightRequest="36"
+                                Padding="12,0"
+                                VerticalOptions="Center"/>
+                    </Grid>
+                </Border>
+
+                <RefreshView Grid.Row="1"
+                             IsRefreshing="{Binding IsRefreshing}"
+                             Command="{Binding LoadProductsCommand}">
                 <CollectionView ItemsSource="{Binding Products}"
                                 Margin="12,4,12,12">
                     <CollectionView.ItemsLayout>
@@ -281,22 +316,24 @@
                     </CollectionView.ItemTemplate>
 
                     <CollectionView.EmptyView>
-                        <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="40">
+                        <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="40"
+                                             IsVisible="{Binding Source={RelativeSource AncestorType={x:Type vm:TiendaViewModel}}, Path=ShowEmptyState}">
                             <Image Source="icon_glasses_purple.svg" WidthRequest="44" HeightRequest="44" HorizontalOptions="Center"/>
                             <Label Text="{Binding Source={RelativeSource AncestorType={x:Type vm:TiendaViewModel}}, Path=NoProductsText}"
                                    FontSize="16"
                                    FontAttributes="Bold"
-                                   TextColor="{StaticResource Ink}"
+                                   TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"
                                    HorizontalOptions="Center"/>
                             <Label Text="{Binding Source={RelativeSource AncestorType={x:Type vm:TiendaViewModel}}, Path=NoProductsSubtext}"
                                    FontSize="13"
-                                   TextColor="{StaticResource Muted}"
+                                   TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                    HorizontalOptions="Center"/>
                         </VerticalStackLayout>
                     </CollectionView.EmptyView>
 
                 </CollectionView>
             </RefreshView>
+            </Grid>
 
         </Grid>
 
@@ -629,22 +666,22 @@
                                 StrokeShape="RoundRectangle 12"
                                 Padding="12">
                             <VerticalStackLayout Spacing="6">
-                                <Label Text="Resumen de Compra" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
+                                <Label Text="{Binding [Tienda_ResumenCompra], Source={x:Static services:LocalizationService.Instance}}" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
 
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <Label Grid.Column="0" Text="Productos" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                    <Label Grid.Column="0" Text="{Binding [Products], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                     <Label Grid.Column="1" Text="{Binding CartItemCount, StringFormat='{0} unidades'}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                 </Grid>
 
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <Label Grid.Column="0" Text="Envío" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
-                                    <Label Grid.Column="1" Text="Gratis" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#059669, Dark=#34D399}"/>
+                                    <Label Grid.Column="0" Text="{Binding [Shipping], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                    <Label Grid.Column="1" Text="{Binding [Free], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#059669, Dark=#34D399}"/>
                                 </Grid>
 
                                 <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" Margin="0,2"/>
 
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <Label Grid.Column="0" Text="Total General" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                    <Label Grid.Column="0" Text="{Binding [Total], Source={x:Static services:LocalizationService.Instance}}" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                     <Label Grid.Column="1" Text="{Binding CartTotalDisplay}" FontSize="15" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
                                 </Grid>
                             </VerticalStackLayout>
@@ -680,7 +717,7 @@
                                     FontSize="12"/>
 
                             <Label Grid.Column="1"
-                                   Text="Método de Pago"
+                                   Text="{Binding [Tienda_MetodoPago], Source={x:Static services:LocalizationService.Instance}}"
                                    FontSize="16"
                                    FontAttributes="Bold"
                                    TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"
@@ -716,7 +753,7 @@
                         <VerticalStackLayout Spacing="4">
                             <Label Text="{Binding CardHolderText}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                             <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" BackgroundColor="{AppThemeBinding Light=White, Dark={StaticResource DarkInputBg}}" Padding="12,0" HeightRequest="42">
-                                <Entry Text="{Binding CardHolderName}" Placeholder="Ej. Juan Pérez" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" FontSize="13" VerticalOptions="Center"/>
+                                <Entry Text="{Binding CardHolderName}" Placeholder="{Binding [Tienda_CardHolderPlaceholder], Source={x:Static services:LocalizationService.Instance}}" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" FontSize="13" VerticalOptions="Center"/>
                             </Border>
                         </VerticalStackLayout>
 
@@ -725,7 +762,7 @@
                             <VerticalStackLayout Grid.Column="0" Spacing="4">
                                 <Label Text="{Binding CardExpiryText}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                 <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" BackgroundColor="{AppThemeBinding Light=White, Dark={StaticResource DarkInputBg}}" Padding="12,0" HeightRequest="42">
-                                    <Entry Text="{Binding CardExpiry}" Placeholder="MM/AA" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" FontSize="13" VerticalOptions="Center"/>
+                                    <Entry Text="{Binding CardExpiry}" Placeholder="{Binding [Tienda_CardExpiryPlaceholder], Source={x:Static services:LocalizationService.Instance}}" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" FontSize="13" VerticalOptions="Center"/>
                                 </Border>
                             </VerticalStackLayout>
 
@@ -741,7 +778,7 @@
                         <VerticalStackLayout Spacing="4">
                             <Label Text="{Binding ShippingAddressText}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                             <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" BackgroundColor="{AppThemeBinding Light=White, Dark={StaticResource DarkInputBg}}" Padding="12,8">
-                                <Editor Text="{Binding ShippingAddress}" Placeholder="Ingresa tu dirección completa de entrega" AutoSize="TextChanges" HeightRequest="60" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" FontSize="13"/>
+                                <Editor Text="{Binding ShippingAddress}" Placeholder="{Binding [Tienda_AddressPlaceholder], Source={x:Static services:LocalizationService.Instance}}" AutoSize="TextChanges" HeightRequest="60" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" FontSize="13"/>
                             </Border>
                         </VerticalStackLayout>
 
@@ -754,15 +791,15 @@
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalOptions="Center">
                                 <Image Grid.Column="0" Source="icon_lock_purple.svg" WidthRequest="20" HeightRequest="20" VerticalOptions="Start"/>
                                 <VerticalStackLayout Grid.Column="1" Spacing="2">
-                                    <Label Text="Entorno Seguro de Simulación:" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Purple}"/>
-                                    <Label Text="Las transacciones bancarias son simuladas internamente. Ningún dato real de tarjeta de crédito será enviado a procesadores externos ni validado contra instituciones bancarias." FontSize="11" TextColor="{StaticResource Muted}" LineHeight="1.2"/>
+                                    <Label Text="{Binding [Tienda_EntornoSeguro], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Purple}"/>
+                                    <Label Text="{Binding [Tienda_SimulacionDesc], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" TextColor="{StaticResource Muted}" LineHeight="1.2"/>
                                 </VerticalStackLayout>
                             </Grid>
                         </Border>
 
                         <!-- Order Total Summary Badge -->
                         <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                            <Label Grid.Column="0" Text="Total a Pagar:" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" VerticalOptions="Center"/>
+                            <Label Grid.Column="0" Text="{Binding [Tienda_TotalPagar], Source={x:Static services:LocalizationService.Instance}}" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" VerticalOptions="Center"/>
                             <Label Grid.Column="1" Text="{Binding CartTotalDisplay}" FontSize="16" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" VerticalOptions="Center"/>
                         </Grid>
 
@@ -848,7 +885,7 @@
                             </Border>
                             <VerticalStackLayout Spacing="0" VerticalOptions="Center">
                                 <Label Text="Morgana AI - LentSoft" FontSize="15" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
-                                <Label Text="Asistente de Salud Visual" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
+                                <Label Text="{Binding [Tienda_AsistenteVisual], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
                             </VerticalStackLayout>
                         </HorizontalStackLayout>
 
@@ -890,14 +927,14 @@
                     <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <Border Grid.Column="0" BackgroundColor="{AppThemeBinding Light={StaticResource Lavender}, Dark={StaticResource DarkInnerBoxBg}}" StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" StrokeShape="RoundRectangle 20" Padding="12,4">
                             <Entry Text="{Binding ChatInputText}"
-                                   Placeholder="Escribe tu consulta médica o sobre productos..."
+                                   Placeholder="{Binding [Tienda_ChatPlaceholder], Source={x:Static services:LocalizationService.Instance}}"
                                    PlaceholderColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                    TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"
                                    FontSize="13"/>
                         </Border>
 
                         <Button Grid.Column="1"
-                                Text="Enviar"
+                                Text="{Binding [Send], Source={x:Static services:LocalizationService.Instance}}"
                                 ImageSource="icon_arrow_right_white.svg"
                                 ContentLayout="Right,8"
                                 Command="{Binding SendChatMessageCommand}"

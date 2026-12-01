@@ -13,7 +13,7 @@
                 <div style="display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem;">
                     @for (int i = 0; i < 7; i++)
                     {
-                        var dia = DateTime.UtcNow.Date.AddDays(i);
+                        var dia = Appointment.ObtenerHoraActualColombia().Date.AddDays(i);
                         var citasDia = Model.Citas.Where(c => c.FechaHora.Date == dia).ToList();
                         <div style="min-width: 120px; padding: 0.75rem; border: 1px solid var(--purple-200); border-radius: 0.5rem; background-color: @(i == 0 ? "var(--purple-50)" : "white"); text-align: center;">
                             <p style="font-size: 0.8rem; color: var(--gray-500); margin-bottom: 0.25rem; font-weight: 600;">@dia.ToString("ddd dd/MM")</p>
@@ -80,7 +80,7 @@
                                         <td style="color: var(--purple-700); font-weight: 700;">#CIT-@c.Id</td>
                                         <td style="font-weight: 600; color: var(--gray-800);">@(c.User?.NombreCompleto ?? "Paciente")</td>
                                         <td style="color: var(--gray-700);">@c.Servicio</td>
-                                        <td style="color: var(--gray-600);">@c.FechaHora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td style="color: var(--gray-600);">@c.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
                                         <td style="text-align: center;">
                                             @{
                                                 var st = c.Estado?.ToLower() ?? "pendiente";
@@ -95,10 +95,10 @@
                                                 <button onclick="abrirModalVerCita(this)" 
                                                         data-id="@c.Id"
                                                         data-userid="@c.UserId"
-                                                        data-fechahora="@c.FechaHora.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")"
+                                                        data-fechahora="@c.FechaHora.ToString("yyyy-MM-ddTHH:mm")"
                                                         data-paciente="@(c.User?.NombreCompleto ?? "Paciente") (@(c.User?.Email ?? ""))"
                                                         data-servicio="@c.Servicio"
-                                                        data-fechahorastr="@c.FechaHora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")"
+                                                        data-fechahorastr="@c.FechaHora.ToString("dd/MM/yyyy HH:mm")"
                                                         data-notas="@(c.Notas ?? "")"
                                                         data-estado="@c.Estado"
                                                         class="btn-action-icon btn-action-view" title="Ver Detalle" style="display: inline-flex; align-items: center; gap: 0.3rem;">
@@ -109,7 +109,7 @@
                                                         data-userid="@c.UserId"
                                                         data-paciente="@(c.User?.NombreCompleto ?? "Paciente") (@(c.User?.Email ?? ""))"
                                                         data-servicio="@c.Servicio"
-                                                        data-fechahora="@c.FechaHora.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")"
+                                                        data-fechahora="@c.FechaHora.ToString("yyyy-MM-ddTHH:mm")"
                                                         data-notas="@(c.Notas ?? "")"
                                                         data-estado="@c.Estado"
                                                         class="btn-action-icon btn-action-edit" title="Editar" style="display: inline-flex; align-items: center; gap: 0.3rem;">
@@ -203,7 +203,7 @@
 
                         <div style="display: flex; flex-direction: column; gap: 0.25rem;">
                             <label style="font-size: 0.85rem; font-weight: 600; color: var(--gray-700);">Fecha y Hora</label>
-                            <input name="FechaHora" type="datetime-local" min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" style="padding: 0.5rem; border: 1px solid var(--purple-200); border-radius: 0.375rem;" required />
+                            <input name="FechaHora" type="datetime-local" min="@Appointment.ObtenerHoraActualColombia().ToString("yyyy-MM-ddTHH:mm")" style="padding: 0.5rem; border: 1px solid var(--purple-200); border-radius: 0.375rem;" required />
                         </div>
 
                         <div style="display: flex; flex-direction: column; gap: 0.25rem;">
@@ -245,7 +245,7 @@
 
                         <div style="display: flex; flex-direction: column; gap: 0.25rem;">
                             <label style="font-size: 0.85rem; font-weight: 600; color: var(--gray-700);">Fecha y Hora</label>
-                            <input name="FechaHora" id="edit-cita-fechahora" type="datetime-local" min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" style="padding: 0.5rem; border: 1px solid var(--purple-200); border-radius: 0.375rem;" required />
+                            <input name="FechaHora" id="edit-cita-fechahora" type="datetime-local" style="padding: 0.5rem; border: 1px solid var(--purple-200); border-radius: 0.375rem;" required />
                         </div>
 
                         <div style="display: flex; flex-direction: column; gap: 0.25rem;">
@@ -256,6 +256,7 @@
                                 <option value="completada">Completada</option>
                                 <option value="cancelada">Cancelada</option>
                             </select>
+                            <span id="edit-cita-estado-hint" style="display: none; font-size: 0.75rem; color: var(--purple-700);">Las citas completadas no pueden cambiar de estado (solo puedes editar las notas).</span>
                         </div>
 
                         <div style="display: flex; flex-direction: column; gap: 0.25rem;">

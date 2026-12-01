@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:views="clr-namespace:LentSoft.Mobile.Views"
+    xmlns:services="clr-namespace:LentSoft.Mobile.Services"
     Title="LentSoft"
     Shell.NavBarIsVisible="False"
     Shell.TabBarBackgroundColor="{AppThemeBinding Light=White, Dark=#1C1A24}"
@@ -14,31 +15,31 @@
     <!-- Flow fuera del Shell principal: Login -->
     <ShellItem Route="login">
         <ShellContent
-            Title="Iniciar Sesión"
+            Title="{Binding [Login_Title], Source={x:Static services:LocalizationService.Instance}}"
             ContentTemplate="{DataTemplate views:LoginPage}"
             Shell.TabBarIsVisible="False"
             Shell.NavBarIsVisible="False" />
     </ShellItem>
 
     <!-- Shell Principal: TabBar con 5 destinos -->
-    <TabBar Route="main">
-        <Tab Title="Inicio" Icon="tab_inicio.svg" Route="inicio">
+    <TabBar Route="main" x:Name="MainTabBar">
+        <Tab x:Name="TabInicio" Title="{Binding [Tab_Inicio], Source={x:Static services:LocalizationService.Instance}}" Icon="tab_inicio.svg" Route="inicio">
             <ShellContent ContentTemplate="{DataTemplate views:InicioPage}" />
         </Tab>
 
-        <Tab Title="Tienda" Icon="tab_tienda.svg" Route="tienda">
+        <Tab x:Name="TabTienda" Title="{Binding [Tab_Tienda], Source={x:Static services:LocalizationService.Instance}}" Icon="tab_tienda.svg" Route="tienda">
             <ShellContent ContentTemplate="{DataTemplate views:TiendaPage}" />
         </Tab>
 
-        <Tab Title="Facturas" Icon="tab_facturas.svg" Route="facturas">
+        <Tab x:Name="TabFacturas" Title="{Binding [Tab_Facturas], Source={x:Static services:LocalizationService.Instance}}" Icon="tab_facturas.svg" Route="facturas">
             <ShellContent ContentTemplate="{DataTemplate views:FacturasPage}" />
         </Tab>
 
-        <Tab Title="Citas" Icon="tab_citas.svg" Route="citas">
+        <Tab x:Name="TabCitas" Title="{Binding [Tab_Citas], Source={x:Static services:LocalizationService.Instance}}" Icon="tab_citas.svg" Route="citas">
             <ShellContent ContentTemplate="{DataTemplate views:CitasPage}" />
         </Tab>
 
-        <Tab Title="Perfil" Icon="tab_perfil.svg" Route="perfil">
+        <Tab x:Name="TabPerfil" Title="{Binding [Tab_Perfil], Source={x:Static services:LocalizationService.Instance}}" Icon="tab_perfil.svg" Route="perfil">
             <ShellContent ContentTemplate="{DataTemplate views:PerfilPage}" />
         </Tab>
     </TabBar>

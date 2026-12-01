@@ -7,6 +7,7 @@ namespace LentSoft.Mobile.ViewModels;
 public partial class LoginViewModel : ObservableObject
 {
     private readonly IApiService _apiService;
+    private readonly ILocalizationService _locService;
 
     [ObservableProperty]
     private string _email = string.Empty;
@@ -25,9 +26,10 @@ public partial class LoginViewModel : ObservableObject
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool IsNotBusy => !IsBusy;
 
-    public LoginViewModel(IApiService apiService)
+    public LoginViewModel(IApiService apiService, ILocalizationService locService)
     {
         _apiService = apiService;
+        _locService = locService;
     }
 
     [RelayCommand]
@@ -37,7 +39,7 @@ public partial class LoginViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(Email) || string.IsNullOrWhiteSpace(Password))
         {
-            ErrorMessage = "Por favor ingresa tu correo y contraseña.";
+            ErrorMessage = _locService.GetString("Login_RequiredFields");
             return;
         }
 
@@ -53,7 +55,7 @@ public partial class LoginViewModel : ObservableObject
             }
             else
             {
-                ErrorMessage = result.Message ?? "Error al iniciar sesión.";
+                ErrorMessage = result.Message ?? _locService.GetString("Login_Error");
             }
         }
         catch (Exception ex)
@@ -76,10 +78,10 @@ public partial class LoginViewModel : ObservableObject
     private async Task ForgotPasswordAsync()
     {
         string? emailInput = await Shell.Current.DisplayPromptAsync(
-            "Recuperar contraseña",
-            "Ingresa tu correo electrónico para recibir el enlace de restablecimiento:",
-            "Enviar",
-            "Cancelar",
+            _locService.GetString("Login_ForgotTitle"),
+            _locService.GetString("Login_ForgotPrompt"),
+            _locService.GetString("Login_Send"),
+            _locService.GetString("Login_Cancel"),
             "correo@ejemplo.com",
             keyboard: Keyboard.Email);
 
@@ -89,9 +91,9 @@ public partial class LoginViewModel : ObservableObject
             var sent = await _apiService.ForgotPasswordAsync(emailInput.Trim());
             IsBusy = false;
             await Shell.Current.DisplayAlert(
-                "Recuperación de contraseña",
-                "Si el correo está registrado, recibirás un enlace de recuperación en breve.",
-                "Entendido");
+                _locService.GetString("Login_ForgotTitle"),
+                _locService.GetString("Login_ForgotSent"),
+                _locService.GetString("Understood"));
         }
     }
 }

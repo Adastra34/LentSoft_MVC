@@ -92,7 +92,7 @@
                             <td style="padding: 0.85rem 1rem; font-weight: 700; color: var(--purple-700);">@fac.NumeroFactura</td>
                             <td style="padding: 0.85rem 1rem; font-weight: 500; color: var(--gray-800);">@clientName</td>
                             <td style="padding: 0.85rem 1rem; color: var(--gray-600);">@fac.FechaEmision.ToLocalTime().ToString("dd/MM/yyyy")</td>
-                            <td style="padding: 0.85rem 1rem; font-weight: 700; color: var(--purple-900);">COP $@fac.Total.ToString("N0")</td>
+                            <td style="padding: 0.85rem 1rem; font-weight: 700; color: var(--purple-900);">COP $@fac.Total.ToString("N2")</td>
                             <td style="padding: 0.85rem 1rem;">
                                 <span style="background-color: @badgeBg; color: white; padding: 0.3rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; display: inline-block;">
                                     @estadoDisplay

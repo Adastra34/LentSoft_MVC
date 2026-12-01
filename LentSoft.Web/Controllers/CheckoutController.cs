@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using LentSoft.Web.Data;
 using LentSoft.Web.Models.Entities;
 using LentSoft.Web.Models.ViewModels;
@@ -17,26 +18,31 @@ public class CheckoutController : Controller
     private readonly LentSoftDbContext _context;
     private readonly IPasarelaPagoService _pasarelaPagoService;
     private readonly ICheckoutService _checkoutService;
+    private readonly ILogger<CheckoutController>? _logger;
 
     [ActivatorUtilitiesConstructor]
     public CheckoutController(
         ICartService cartService,
         LentSoftDbContext context,
         IPasarelaPagoService pasarelaPagoService,
-        ICheckoutService checkoutService)
+        ICheckoutService checkoutService,
+        ILogger<CheckoutController>? logger = null)
     {
         _cartService = cartService;
         _context = context;
         _pasarelaPagoService = pasarelaPagoService;
         _checkoutService = checkoutService;
+        _logger = logger;
     }
 
     public CheckoutController(
         ICartService cartService,
         LentSoftDbContext context,
         IPasarelaPagoService pasarelaPagoService,
-        IInventoryService _)
-        : this(cartService, context, pasarelaPagoService, new CheckoutService(context, pasarelaPagoService))
+        IInventoryService _,
+        IInvoiceService? invoiceService = null,
+        ILogger<CheckoutController>? logger = null)
+        : this(cartService, context, pasarelaPagoService, new CheckoutService(context, pasarelaPagoService, invoiceService), logger)
     {
     }
 

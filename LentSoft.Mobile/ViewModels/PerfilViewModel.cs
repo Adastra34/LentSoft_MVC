@@ -130,7 +130,21 @@ public partial class PerfilViewModel : ObservableObject
         NotificationsText = _locService.GetString("Notifications");
         LogoutText = _locService.GetString("Logout");
 
+        UpdateThemeDisplay();
         RefreshFavorites();
+    }
+
+    private void UpdateThemeDisplay()
+    {
+        bool isDark = Application.Current?.UserAppTheme == AppTheme.Dark;
+        if (_locService.CurrentLanguage == "EN")
+        {
+            CurrentThemeDisplay = isDark ? "Dark" : "Light";
+        }
+        else
+        {
+            CurrentThemeDisplay = isDark ? "Oscuro" : "Claro";
+        }
     }
 
     public void RefreshFavorites()
@@ -204,16 +218,16 @@ public partial class PerfilViewModel : ObservableObject
 
             case "Mis datos":
                 await Shell.Current.DisplayAlert(
-                    _locService.CurrentLanguage == "ES" ? "Mis Datos Personales" : "My Personal Data",
-                    $"Nombre: {NombreCompleto}\nEmail: {Email}\nTeléfono: {User?.Telefono ?? "No registrado"}\nDocumento: {User?.TipoDocumento} {User?.NumeroDocumento}",
-                    "OK");
+                    _locService.GetString("Perfil_MyDataTitle"),
+                    $"{_locService.GetString("Perfil_Field_Nombre")}: {NombreCompleto}\n{_locService.GetString("Perfil_Field_Email")}: {Email}\n{_locService.GetString("Perfil_Field_Telefono")}: {User?.Telefono ?? _locService.GetString("Perfil_Field_NotRegistered")}\n{_locService.GetString("Perfil_Field_Documento")}: {User?.TipoDocumento} {User?.NumeroDocumento}",
+                    _locService.GetString("Accept"));
                 break;
 
             case "Direcciones":
                 await Shell.Current.DisplayAlert(
-                    _locService.CurrentLanguage == "ES" ? "Mis Direcciones" : "My Addresses",
-                    $"Dirección de entrega predeterminada:\n{User?.Direccion ?? "Calle 45 # 12 - 34, Bogotá D.C."}",
-                    "OK");
+                    _locService.GetString("Perfil_AddressesTitle"),
+                    $"{_locService.GetString("Perfil_AddressesDesc")}\n{User?.Direccion ?? _locService.GetString("Perfil_DefaultAddress")}",
+                    _locService.GetString("Accept"));
                 break;
 
             case "Fórmula óptica":
@@ -222,16 +236,16 @@ public partial class PerfilViewModel : ObservableObject
 
             case "Seguridad":
                 await Shell.Current.DisplayAlert(
-                    _locService.CurrentLanguage == "ES" ? "Seguridad y Contraseña" : "Security & Password",
-                    "Tu cuenta cuenta con autenticación segura por Token JWT.\nPuedes cambiar tu clave en el portal web o solicitando restablecimiento.",
-                    "OK");
+                    _locService.GetString("Perfil_SecurityTitle"),
+                    _locService.GetString("Perfil_SecurityDesc"),
+                    _locService.GetString("Accept"));
                 break;
 
             case "Notificaciones":
                 await Shell.Current.DisplayAlert(
-                    _locService.CurrentLanguage == "ES" ? "Notificaciones" : "Notifications",
-                    "Notificaciones de citas activadas.\nRecordatorios automáticos vía correo electrónico activos.",
-                    "OK");
+                    _locService.GetString("Perfil_NotificationsTitle"),
+                    _locService.GetString("Perfil_NotificationsDesc"),
+                    _locService.GetString("Accept"));
                 break;
 
             case "Idioma":
@@ -284,7 +298,7 @@ public partial class PerfilViewModel : ObservableObject
         catch (UnauthorizedAccessException)
         {
             HasFormulaError = true;
-            FormulaErrorMessage = "Sesión expirada. Por favor vuelve a iniciar sesión.";
+            FormulaErrorMessage = _locService.GetString("Perfil_FormulaSessionExpired");
             await _sessionService.EndSessionAsync();
         }
         catch (Exception ex)
@@ -304,7 +318,7 @@ public partial class PerfilViewModel : ObservableObject
                 HasFormulaError = true;
                 FormulaErrorMessage = !string.IsNullOrWhiteSpace(ex.Message)
                     ? ex.Message
-                    : "No fue posible conectar con el servidor para consultar tu prescripción médica.";
+                    : _locService.GetString("Perfil_FormulaLoadError");
             }
         }
         finally
@@ -328,13 +342,19 @@ public partial class PerfilViewModel : ObservableObject
             if (Application.Current.UserAppTheme == AppTheme.Dark)
             {
                 Application.Current.UserAppTheme = AppTheme.Light;
-                CurrentThemeDisplay = "Claro";
             }
             else
             {
                 Application.Current.UserAppTheme = AppTheme.Dark;
-                CurrentThemeDisplay = "Oscuro";
             }
+
+            try
+            {
+                Preferences.Default.Set("lentsoft_theme", Application.Current.UserAppTheme == AppTheme.Dark ? "Dark" : "Light");
+            }
+            catch { }
+
+            UpdateThemeDisplay();
         }
     }
 
@@ -375,10 +395,10 @@ public partial class PerfilViewModel : ObservableObject
     private async Task LogoutAsync()
     {
         bool confirm = await Shell.Current.DisplayAlert(
-            _locService.CurrentLanguage == "ES" ? "Cerrar sesión" : "Log out",
-            _locService.CurrentLanguage == "ES" ? "¿Estás seguro de que deseas salir de LentSoft?" : "Are you sure you want to log out of LentSoft?",
-            _locService.CurrentLanguage == "ES" ? "Sí, salir" : "Yes, log out",
-            _locService.CurrentLanguage == "ES" ? "Cancelar" : "Cancel");
+            _locService.GetString("Logout"),
+            _locService.GetString("Perfil_LogoutConfirm"),
+            _locService.GetString("Perfil_LogoutYes"),
+            _locService.GetString("Perfil_LogoutCancel"));
 
         if (confirm)
         {

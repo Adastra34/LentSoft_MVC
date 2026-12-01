@@ -105,12 +105,7 @@ public class ProductDto
 
             if (ImagenUrl.StartsWith("/"))
             {
-                string host = "localhost";
-                if (DeviceInfo.Platform == DevicePlatform.Android)
-                {
-                    host = (DeviceInfo.DeviceType == DeviceType.Virtual) ? "10.0.2.2" : "172.16.6.121";
-                }
-                return $"http://{host}:5000{ImagenUrl}";
+                return $"{Services.ApiConfig.BaseUrl.TrimEnd('/')}{ImagenUrl}";
             }
 
             return GetFallbackImage();

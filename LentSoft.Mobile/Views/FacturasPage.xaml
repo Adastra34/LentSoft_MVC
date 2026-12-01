@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:LentSoft.Mobile.ViewModels"
              xmlns:models="clr-namespace:LentSoft.Mobile.Models"
+             xmlns:services="clr-namespace:LentSoft.Mobile.Services"
              x:Class="LentSoft.Mobile.Views.FacturasPage"
              x:DataType="vm:FacturasViewModel"
              Shell.NavBarIsVisible="False"
@@ -37,11 +38,11 @@
                 </Ellipse>
 
                 <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                    <Label Text="Mis Facturas"
+                    <Label Text="{Binding [Facturas_Titulo], Source={x:Static services:LocalizationService.Instance}}"
                            FontSize="22"
                            FontAttributes="Bold"
                            TextColor="White"/>
-                    <Label Text="Comprobantes y recibos de pago"
+                    <Label Text="{Binding [Facturas_Subtitulo], Source={x:Static services:LocalizationService.Instance}}"
                            FontSize="13"
                            TextColor="{StaticResource Line}"/>
                 </VerticalStackLayout>
@@ -49,89 +50,126 @@
         </Border>
 
         <!-- Invoice List -->
-        <RefreshView Grid.Row="1"
-                     IsRefreshing="{Binding IsRefreshing}"
-                     Command="{Binding LoadInvoicesCommand}">
-            <CollectionView ItemsSource="{Binding Invoices}"
-                             Margin="16,16,16,16">
-                <CollectionView.ItemsLayout>
-                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="12"/>
-                </CollectionView.ItemsLayout>
+        <Grid Grid.Row="1" RowDefinitions="Auto,*">
 
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="models:InvoiceDto">
-                        <Border Style="{StaticResource LentSoftCard}"
-                                Padding="16">
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:FacturasViewModel}}, Path=InvoiceSelectedCommand}"
-                                                      CommandParameter="{Binding .}"/>
-                            </Border.GestureRecognizers>
-
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" VerticalOptions="Center">
-                                <!-- Document icon with lens touch -->
-                                <Border Grid.Column="0"
-                                        WidthRequest="46" HeightRequest="46"
-                                        StrokeShape="RoundRectangle 12"
-                                        BackgroundColor="{StaticResource PurpleLight}"
-                                        Stroke="{StaticResource Purple}"
-                                        StrokeThickness="1"
-                                        VerticalOptions="Center">
-                                    <Image Source="icon_file_text_purple.svg"
-                                           WidthRequest="22"
-                                           HeightRequest="22"
-                                           HorizontalOptions="Center"
-                                           VerticalOptions="Center"/>
-                                </Border>
-
-                                <!-- Number & Date -->
-                                <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
-                                    <Label Text="{Binding NumeroFactura}"
-                                           FontSize="15"
-                                           FontAttributes="Bold"
-                                           TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
-                                    <Label Text="{Binding DisplayFecha}"
-                                           FontSize="12"
-                                           TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"/>
-                                    <Label Text="{Binding DisplayTotal}"
-                                           FontSize="14"
-                                           FontAttributes="Bold"
-                                           TextColor="{StaticResource Purple}"/>
-                                </VerticalStackLayout>
-
-                                <!-- Status Badge (Green: Pagada, Amber: Pendiente) -->
-                                <Border Grid.Column="2"
-                                        StrokeShape="RoundRectangle 12"
-                                        StrokeThickness="0"
-                                        BackgroundColor="{Binding BadgeBackgroundColor}"
-                                        Padding="12,6"
-                                        VerticalOptions="Center">
-                                    <Label Text="{Binding Estado}"
-                                           TextColor="{Binding BadgeTextColor}"
-                                           FontSize="11"
-                                           FontAttributes="Bold"/>
-                                </Border>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-
-                <CollectionView.EmptyView>
-                    <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="40">
-                        <Image Source="icon_receipt_purple.svg" WidthRequest="48" HeightRequest="48" HorizontalOptions="Center"/>
-                        <Label Text="Sin facturas registradas"
-                               FontSize="16"
-                               FontAttributes="Bold"
-                               TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"
-                               HorizontalOptions="Center"/>
-                        <Label Text="Cuando realices compras o pagos, tus facturas aparecerán aquí."
+            <!-- Error Banner with Retry Button -->
+            <Border Grid.Row="0"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource CoralLight}, Dark=#3D1B1B}"
+                    Stroke="{StaticResource Coral}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="14,10"
+                    Margin="16,10,16,0"
+                    IsVisible="{Binding HasError}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                        <Label Text="{Binding [ErrorTitle], Source={x:Static services:LocalizationService.Instance}}"
                                FontSize="13"
-                               TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"
-                               HorizontalTextAlignment="Center"
-                               HorizontalOptions="Center"/>
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource Coral}"/>
+                        <Label Text="{Binding ErrorMessage}"
+                               FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
                     </VerticalStackLayout>
-                </CollectionView.EmptyView>
-            </CollectionView>
-        </RefreshView>
+                    <Button Grid.Column="1"
+                            Text="{Binding [Retry], Source={x:Static services:LocalizationService.Instance}}"
+                            Command="{Binding LoadInvoicesCommand}"
+                            BackgroundColor="{StaticResource Coral}"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            FontSize="12"
+                            CornerRadius="8"
+                            HeightRequest="36"
+                            Padding="12,0"
+                            VerticalOptions="Center"/>
+                </Grid>
+            </Border>
+
+            <RefreshView Grid.Row="1"
+                         IsRefreshing="{Binding IsRefreshing}"
+                         Command="{Binding LoadInvoicesCommand}">
+                <CollectionView ItemsSource="{Binding Invoices}"
+                                Margin="16,16,16,16">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="12"/>
+                    </CollectionView.ItemsLayout>
+
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:InvoiceDto">
+                            <Border Style="{StaticResource LentSoftCard}"
+                                    Padding="16">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:FacturasViewModel}}, Path=InvoiceSelectedCommand}"
+                                                          CommandParameter="{Binding .}"/>
+                                </Border.GestureRecognizers>
+
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" VerticalOptions="Center">
+                                    <!-- Document icon with lens touch -->
+                                    <Border Grid.Column="0"
+                                            WidthRequest="46" HeightRequest="46"
+                                            StrokeShape="RoundRectangle 12"
+                                            BackgroundColor="{StaticResource PurpleLight}"
+                                            Stroke="{StaticResource Purple}"
+                                            StrokeThickness="1"
+                                            VerticalOptions="Center">
+                                        <Image Source="icon_file_text_purple.svg"
+                                               WidthRequest="22"
+                                               HeightRequest="22"
+                                               HorizontalOptions="Center"
+                                               VerticalOptions="Center"/>
+                                    </Border>
+
+                                    <!-- Number & Date -->
+                                    <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                        <Label Text="{Binding NumeroFactura}"
+                                               FontSize="15"
+                                               FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                        <Label Text="{Binding DisplayFecha}"
+                                               FontSize="12"
+                                               TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"/>
+                                        <Label Text="{Binding DisplayTotal}"
+                                               FontSize="14"
+                                               FontAttributes="Bold"
+                                               TextColor="{StaticResource Purple}"/>
+                                    </VerticalStackLayout>
+
+                                    <!-- Status Badge (Green: Pagada, Amber: Pendiente) -->
+                                    <Border Grid.Column="2"
+                                            StrokeShape="RoundRectangle 12"
+                                            StrokeThickness="0"
+                                            BackgroundColor="{Binding BadgeBackgroundColor}"
+                                            Padding="12,6"
+                                            VerticalOptions="Center">
+                                        <Label Text="{Binding Estado}"
+                                               TextColor="{Binding BadgeTextColor}"
+                                               FontSize="11"
+                                               FontAttributes="Bold"/>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+
+                    <CollectionView.EmptyView>
+                        <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="40"
+                                             IsVisible="{Binding ShowEmptyState}">
+                            <Image Source="icon_receipt_purple.svg" WidthRequest="48" HeightRequest="48" HorizontalOptions="Center"/>
+                            <Label Text="{Binding [Facturas_SinFacturas], Source={x:Static services:LocalizationService.Instance}}"
+                                   FontSize="16"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"
+                                   HorizontalOptions="Center"/>
+                            <Label Text="{Binding [Facturas_SinFacturasDesc], Source={x:Static services:LocalizationService.Instance}}"
+                                   FontSize="13"
+                                   TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"
+                                   HorizontalTextAlignment="Center"
+                                   HorizontalOptions="Center"/>
+                        </VerticalStackLayout>
+                    </CollectionView.EmptyView>
+                </CollectionView>
+            </RefreshView>
+        </Grid>
 
         <!-- Detailed Invoice Receipt Modal Card -->
         <Grid Grid.RowSpan="2"
@@ -187,51 +225,51 @@
                             Padding="14">
                         <VerticalStackLayout Spacing="8">
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0" Text="Fecha de Emisión:" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                <Label Grid.Column="0" Text="{Binding [Facturas_Detalle_Emision], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                 <Label Grid.Column="1" Text="{Binding DisplayFecha}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"/>
                             </Grid>
 
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0" Text="Estado de Pago:" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                <Label Grid.Column="0" Text="{Binding [Facturas_Detalle_Estado], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                 <Border Grid.Column="1" BackgroundColor="{Binding BadgeBackgroundColor}" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="6,2">
                                     <Label Text="{Binding Estado}" FontSize="10" FontAttributes="Bold" TextColor="{Binding BadgeTextColor}"/>
                                 </Border>
                             </Grid>
 
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0" Text="Método de Pago:" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                <Label Grid.Column="0" Text="{Binding [Facturas_Detalle_Metodo], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                 <Label Grid.Column="1" Text="{Binding MetodoPago}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"/>
                             </Grid>
 
                             <BoxView HeightRequest="1" Color="{StaticResource Line}" Margin="0,4"/>
 
                             <!-- Purchased Items Breakdown -->
-                            <Label Text="Detalle de la Compra:" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Purple}"/>
+                            <Label Text="{Binding [Facturas_Detalle_Compra], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Purple}"/>
                             <Label Text="{Binding ItemsSummary}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
 
                             <BoxView HeightRequest="1" Color="{StaticResource Line}" Margin="0,4"/>
 
                             <!-- Math breakdown -->
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0" Text="Subtotal (Sin IVA):" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"/>
+                                <Label Grid.Column="0" Text="{Binding [Facturas_Detalle_Subtotal], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"/>
                                 <Label Grid.Column="1" Text="{Binding Subtotal, StringFormat='${0:N0} COP'}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                             </Grid>
 
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0" Text="Impuestos (IVA 19%):" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"/>
+                                <Label Grid.Column="0" Text="{Binding [Facturas_Detalle_IVA], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark=#AAAAAA}"/>
                                 <Label Grid.Column="1" Text="{Binding Impuestos, StringFormat='${0:N0} COP'}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                             </Grid>
 
                             <BoxView HeightRequest="1" Color="{StaticResource Line}"/>
 
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0" Text="Total Facturado:" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                <Label Grid.Column="0" Text="{Binding [Facturas_Detalle_Total], Source={x:Static services:LocalizationService.Instance}}" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
                                 <Label Grid.Column="1" Text="{Binding DisplayTotal}" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource Purple}"/>
                             </Grid>
                         </VerticalStackLayout>
                     </Border>
 
-                    <Button Text="Cerrar Factura"
+                    <Button Text="{Binding [Facturas_Detalle_Cerrar], Source={x:Static services:LocalizationService.Instance}}"
                             Command="{Binding Source={RelativeSource AncestorType={x:Type vm:FacturasViewModel}}, Path=CloseDetailModalCommand}"
                             BackgroundColor="{StaticResource Purple}"
                             TextColor="White"
