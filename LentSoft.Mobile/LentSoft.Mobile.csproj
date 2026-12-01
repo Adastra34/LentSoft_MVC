@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net9.0-android</TargetFrameworks>
-		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net9.0-windows10.0.19041.0</TargetFrameworks>
+		<!-- Windows es el destino por defecto. Android es opcional: requiere el workload de MAUI Android y se activa con la variable de entorno o propiedad IncludeAndroid=true (ej: dotnet build -f net9.0-android -p:IncludeAndroid=true). En equipos no Windows el destino es Android. -->
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net9.0-windows10.0.19041.0</TargetFrameworks>
+		<TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('windows'))">net9.0-android</TargetFrameworks>
+		<TargetFrameworks Condition="'$(IncludeAndroid)' == 'true' And $([MSBuild]::IsOSPlatform('windows'))">net9.0-windows10.0.19041.0;net9.0-android</TargetFrameworks>
 		<MauiVersion Condition="'$(MauiVersion)' == ''">9.0.40</MauiVersion>
 		<CheckEolTargetFramework>false</CheckEolTargetFramework>
 		<CheckEolWorkloads>false</CheckEolWorkloads>
