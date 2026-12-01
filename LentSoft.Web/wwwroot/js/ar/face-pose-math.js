@@ -15,7 +15,7 @@ export function exponentialSmoothing(a, x, xPrev) {
  * manteniendo respuesta rápida (<100 ms) en movimientos rápidos.
  */
 export class OneEuroFilter {
-    constructor({ minCutoff = 1.0, beta = 0.08, dCutoff = 1.0, deadband = 0.0 } = {}) {
+    constructor({ minCutoff = 0.45, beta = 0.015, dCutoff = 0.8, deadband = 0.0 } = {}) {
         this.minCutoff = minCutoff;
         this.beta = beta;
         this.dCutoff = dCutoff;
@@ -69,12 +69,12 @@ export class PoseSmoother {
     constructor({
         graceMs = 300,
         fadeMs = 500,
-        posMinCutoff = 1.1,
-        posBeta = 0.08,
+        posMinCutoff = 0.45,
+        posBeta = 0.015,
         posDeadband = 0.75,
         sizeDeadband = 0.9,
-        angleMinCutoff = 1.0,
-        angleBeta = 0.06,
+        angleMinCutoff = 0.45,
+        angleBeta = 0.015,
         angleDeadband = 0.01
     } = {}) {
         this.graceMs = graceMs;
