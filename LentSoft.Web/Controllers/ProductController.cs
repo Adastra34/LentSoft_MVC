@@ -202,6 +202,11 @@ public class ProductController : Controller
             if (isAjax) return Json(new { success = false, message = msg });
             TempData["ErrorMessage"] = msg;
         }
+        catch (InvalidOperationException ex)
+        {
+            if (isAjax) return Json(new { success = false, message = ex.Message });
+            TempData["ErrorMessage"] = ex.Message;
+        }
         catch (Exception ex)
         {
             _logger?.LogError(ex, "Error al crear el producto {Nombre}", product.Nombre);
@@ -286,6 +291,11 @@ public class ProductController : Controller
             var msg = "El producto fue modificado por otro usuario, vuelve a intentarlo.";
             if (isAjax) return Json(new { success = false, message = msg });
             TempData["ErrorMessage"] = msg;
+        }
+        catch (InvalidOperationException ex)
+        {
+            if (isAjax) return Json(new { success = false, message = ex.Message });
+            TempData["ErrorMessage"] = ex.Message;
         }
         catch (Exception ex)
         {
@@ -447,6 +457,11 @@ public class ProductController : Controller
             var msg = "El producto fue modificado por otro usuario, vuelve a intentarlo.";
             if (isAjax) return Json(new { success = false, message = msg });
             TempData["ErrorMessage"] = msg;
+        }
+        catch (InvalidOperationException ex)
+        {
+            if (isAjax) return Json(new { success = false, message = ex.Message });
+            TempData["ErrorMessage"] = ex.Message;
         }
         catch (Exception ex)
         {
