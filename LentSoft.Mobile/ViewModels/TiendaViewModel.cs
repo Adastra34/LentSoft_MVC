@@ -14,6 +14,7 @@ public partial class TiendaViewModel : ObservableObject
     private readonly ILocalizationService _locService;
     private readonly IFavoriteService _favService;
     private readonly IOrderHistoryService _orderService;
+    private readonly IInvoiceService _invoiceService;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -22,7 +23,19 @@ public partial class TiendaViewModel : ObservableObject
     private string _selectedCategory = "Todas";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     private bool _isBusy;
+
+    public bool IsNotBusy => !IsBusy;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCheckoutError))]
+    private string? _checkoutErrorMessage;
+
+    [ObservableProperty]
+    private bool _isCheckoutConnectionError;
+
+    public bool HasCheckoutError => !string.IsNullOrWhiteSpace(CheckoutErrorMessage);
 
     [ObservableProperty]
     private bool _isRefreshing;
@@ -147,13 +160,15 @@ public partial class TiendaViewModel : ObservableObject
         ICartService cartService,
         ILocalizationService locService,
         IFavoriteService favService,
-        IOrderHistoryService orderService)
+        IOrderHistoryService orderService,
+        IInvoiceService invoiceService)
     {
         _apiService = apiService;
         _cartService = cartService;
         _locService = locService;
         _favService = favService;
         _orderService = orderService;
+        _invoiceService = invoiceService;
 
         _cartService.CartChanged += OnCartChanged;
         _locService.LanguageChanged += OnLanguageChanged;
@@ -421,6 +436,8 @@ public partial class TiendaViewModel : ObservableObject
     [RelayCommand]
     private void OpenCartModal()
     {
+        CheckoutErrorMessage = null;
+        IsCheckoutConnectionError = false;
         IsCartListStepVisible = true;
         IsCheckoutStepVisible = false;
         IsCartModalVisible = true;
@@ -429,6 +446,8 @@ public partial class TiendaViewModel : ObservableObject
     [RelayCommand]
     private void CloseCartModal()
     {
+        CheckoutErrorMessage = null;
+        IsCheckoutConnectionError = false;
         IsCartModalVisible = false;
         IsCartListStepVisible = true;
         IsCheckoutStepVisible = false;
@@ -457,10 +476,15 @@ public partial class TiendaViewModel : ObservableObject
     {
         if (_cartService.TotalItemsCount == 0)
         {
-            await Shell.Current.DisplayAlert("Carrito Vacío", "No tienes productos en tu carrito para realizar el pago.", "OK");
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Tienda_Val_CarritoVacioTitulo"),
+                _locService.GetString("Tienda_Val_CarritoVacio"),
+                _locService.GetString("Accept"));
             return;
         }
 
+        CheckoutErrorMessage = null;
+        IsCheckoutConnectionError = false;
         IsCartListStepVisible = false;
         IsCheckoutStepVisible = true;
     }
@@ -468,6 +492,8 @@ public partial class TiendaViewModel : ObservableObject
     [RelayCommand]
     private void BackToCartList()
     {
+        CheckoutErrorMessage = null;
+        IsCheckoutConnectionError = false;
         IsCheckoutStepVisible = false;
         IsCartListStepVisible = true;
     }
@@ -475,15 +501,35 @@ public partial class TiendaViewModel : ObservableObject
     [RelayCommand]
     private async Task ConfirmPaymentAsync()
     {
+        if (IsBusy) return;
+
+        CheckoutErrorMessage = null;
+        IsCheckoutConnectionError = false;
+
+        if (_cartService.TotalItemsCount == 0)
+        {
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Tienda_Val_CarritoVacioTitulo"),
+                _locService.GetString("Tienda_Val_CarritoVacio"),
+                _locService.GetString("Accept"));
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(ShippingAddress))
         {
-            await Shell.Current.DisplayAlert("Campo Requerido", "Por favor ingresa la dirección completa de envío.", "OK");
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Tienda_Val_CampoRequerido"),
+                _locService.GetString("Tienda_Val_DireccionRequerida"),
+                _locService.GetString("Accept"));
             return;
         }
 
         if (string.IsNullOrWhiteSpace(CardHolderName))
         {
-            await Shell.Current.DisplayAlert("Campo Requerido", "Por favor ingresa el nombre que figura en la tarjeta.", "OK");
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Tienda_Val_CampoRequerido"),
+                _locService.GetString("Tienda_Val_TitularRequerido"),
+                _locService.GetString("Accept"));
             return;
         }
 
@@ -491,15 +537,21 @@ public partial class TiendaViewModel : ObservableObject
         var cleanCardNum = Regex.Replace(CardNumber ?? string.Empty, @"[^\d]", "");
         if (cleanCardNum.Length < 13 || cleanCardNum.Length > 19 || !IsValidLuhn(cleanCardNum))
         {
-            await Shell.Current.DisplayAlert("Tarjeta Inválida", "El número de tarjeta ingresado no es válido (verificación Luhn fallida).", "OK");
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Tienda_Val_TarjetaInvalidaTitulo"),
+                _locService.GetString("Tienda_Val_TarjetaInvalida"),
+                _locService.GetString("Accept"));
             return;
         }
 
         // Validación de fecha de expiración (MM/YY)
-        var expiryMatch = Regex.Match(CardExpiry ?? string.Empty, @"^(0[1-9]|1[0-2])\/(\d{2})$");
+        var expiryMatch = Regex.Match((CardExpiry ?? string.Empty).Trim(), @"^(0[1-9]|1[0-2])\/(\d{2})$");
         if (!expiryMatch.Success)
         {
-            await Shell.Current.DisplayAlert("Fecha Inválida", "La fecha de expiración debe tener el formato MM/AA (ejemplo: 08/28).", "OK");
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Tienda_Val_FechaInvalidaTitulo"),
+                _locService.GetString("Tienda_Val_FechaInvalida"),
+                _locService.GetString("Accept"));
             return;
         }
 
@@ -508,7 +560,10 @@ public partial class TiendaViewModel : ObservableObject
         var now = DateTime.UtcNow;
         if (expYear < now.Year || (expYear == now.Year && expMonth < now.Month))
         {
-            await Shell.Current.DisplayAlert("Tarjeta Expirada", "La fecha de vencimiento de la tarjeta ya caducó.", "OK");
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Tienda_Val_TarjetaExpiradaTitulo"),
+                _locService.GetString("Tienda_Val_TarjetaExpirada"),
+                _locService.GetString("Accept"));
             return;
         }
 
@@ -516,48 +571,84 @@ public partial class TiendaViewModel : ObservableObject
         var cleanCvv = Regex.Replace(CardCvv ?? string.Empty, @"[^\d]", "");
         if (cleanCvv.Length < 3 || cleanCvv.Length > 4)
         {
-            await Shell.Current.DisplayAlert("CVV Inválido", "El código de seguridad CVV debe tener 3 o 4 dígitos.", "OK");
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Tienda_Val_CvvInvalidoTitulo"),
+                _locService.GetString("Tienda_Val_CvvInvalido"),
+                _locService.GetString("Accept"));
             return;
         }
 
-        int randomId = Random.Shared.Next(1000, 9999);
-        var cartSnapshot = _cartService.Items.ToList();
-        decimal totalAmount = _cartService.TotalAmount;
-        decimal subtotalAmount = Math.Round(totalAmount / 1.19m, 2);
-        decimal ivaAmount = totalAmount - subtotalAmount;
-        string itemsSummary = string.Join(", ", cartSnapshot.Select(i => $"{i.Cantidad}x {i.Product.DisplayNombre}"));
-        string maskedCard = cleanCardNum.Length >= 4 ? $"Tarjeta **** {cleanCardNum[^4..]}" : "Tarjeta de crédito";
-
-        // Registrar orden en historial local de usuario
-        _orderService.AddOrder(new OrderRecordDto
+        try
         {
-            OrderNumber = $"ORD-2026-{randomId}",
-            Date = DateTime.Now,
-            Status = _locService.CurrentLanguage == "ES" ? "En camino" : "Shipped",
-            Total = totalAmount,
-            Items = cartSnapshot
-        });
+            IsBusy = true;
 
-        // Registrar factura en el servicio
-        InvoiceService.Instance.AddInvoice(new InvoiceDto
+            var request = new MobileCheckoutRequestDto
+            {
+                Items = _cartService.Items.Select(i => new MobileCheckoutItemRequestDto
+                {
+                    ProductId = i.Product.Id,
+                    Cantidad = i.Cantidad
+                }).ToList(),
+                NumeroTarjeta = cleanCardNum,
+                NombreTarjeta = CardHolderName.Trim(),
+                Expiracion = CardExpiry!.Trim(),
+                Cvv = cleanCvv,
+                DireccionEnvio = ShippingAddress.Trim()
+            };
+
+            var response = await _apiService.CheckoutAsync(request);
+
+            // Compra real exitosa: vaciar carrito local y limpiar tarjeta
+            _cartService.Clear();
+            CardNumber = string.Empty;
+            CardHolderName = string.Empty;
+            CardExpiry = string.Empty;
+            CardCvv = string.Empty;
+
+            // Refrescar facturas y pedidos desde el servidor sin bloquear el éxito si alguno tarda
+            try
+            {
+                var serverInvoices = await _apiService.GetInvoicesAsync();
+                _invoiceService.SyncInvoices(serverInvoices);
+            }
+            catch { }
+
+            try
+            {
+                await _apiService.GetOrdersAsync();
+            }
+            catch { }
+
+            CloseCartModal();
+
+            string invoiceRef = !string.IsNullOrWhiteSpace(response.NumeroFactura)
+                ? response.NumeroFactura
+                : response.NumeroPedido;
+            ShowGreenToast(string.Format(_locService.GetString("Tienda_CheckoutSuccessWithInvoice"), invoiceRef));
+        }
+        catch (CheckoutValidationException ex)
         {
-            Id = randomId,
-            NumeroFactura = $"FAC-2026-{randomId}",
-            Subtotal = subtotalAmount,
-            Impuestos = ivaAmount,
-            Total = totalAmount,
-            Estado = "Pagada",
-            EstadoRaw = "pagada",
-            FechaEmision = DateTime.Now,
-            FechaPago = DateTime.Now,
-            MetodoPago = maskedCard,
-            ItemsSummary = itemsSummary
-        });
-
-        _cartService.Clear();
-        CloseCartModal();
-
-        ShowGreenToast(_locService.GetString("PaymentSuccess"));
+            IsCheckoutConnectionError = false;
+            CheckoutErrorMessage = ex.Message;
+            await Shell.Current.DisplayAlert(
+                _locService.GetString("Tienda_CheckoutErrorTitle"),
+                ex.Message,
+                _locService.GetString("Accept"));
+        }
+        catch (ApiUnavailableException ex)
+        {
+            IsCheckoutConnectionError = true;
+            CheckoutErrorMessage = ex.Message;
+        }
+        catch (Exception)
+        {
+            IsCheckoutConnectionError = true;
+            CheckoutErrorMessage = _locService.GetString("Error_NoConnection");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private static bool IsValidLuhn(string number)

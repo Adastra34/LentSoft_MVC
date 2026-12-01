@@ -64,6 +64,20 @@ public partial class PerfilViewModel : ObservableObject
     public bool NoFormula => !HasFormula && !IsLoadingFormula && !HasFormulaError;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoOrders), nameof(ShowOrdersList))]
+    private bool _isLoadingOrders;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoOrders), nameof(ShowOrdersList))]
+    private bool _hasOrdersError;
+
+    [ObservableProperty]
+    private string? _ordersErrorMessage;
+
+    public bool ShowOrdersList => !IsLoadingOrders && !HasOrdersError;
+    public bool NoOrders => !IsLoadingOrders && !HasOrdersError && Orders.Count == 0;
+
+    [ObservableProperty]
     private string _currentLanguageDisplay = "ES";
 
     [ObservableProperty]
@@ -103,7 +117,6 @@ public partial class PerfilViewModel : ObservableObject
 
         RefreshLanguageDisplay();
         RefreshFavorites();
-        RefreshOrders();
     }
 
     private void OnFavoritesChanged(object? sender, EventArgs e)
@@ -156,12 +169,38 @@ public partial class PerfilViewModel : ObservableObject
         }
     }
 
-    public void RefreshOrders()
+    [RelayCommand]
+    public async Task LoadOrdersAsync()
     {
-        Orders.Clear();
-        foreach (var o in _orderService.Orders)
+        if (IsLoadingOrders) return;
+
+        try
         {
-            Orders.Add(o);
+            IsLoadingOrders = true;
+            HasOrdersError = false;
+            OrdersErrorMessage = null;
+            Orders.Clear();
+
+            var serverOrders = await _apiService.GetOrdersAsync();
+            foreach (var o in serverOrders)
+            {
+                Orders.Add(o);
+            }
+        }
+        catch (ApiUnavailableException ex)
+        {
+            HasOrdersError = true;
+            OrdersErrorMessage = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            HasOrdersError = true;
+            OrdersErrorMessage = ex.Message;
+        }
+        finally
+        {
+            IsLoadingOrders = false;
+            OnPropertyChanged(nameof(NoOrders));
         }
     }
 
@@ -172,7 +211,6 @@ public partial class PerfilViewModel : ObservableObject
         {
             IsBusy = true;
             RefreshFavorites();
-            RefreshOrders();
 
             var cached = await _storageService.GetUserAsync();
             if (cached != null)
@@ -185,6 +223,8 @@ public partial class PerfilViewModel : ObservableObject
             {
                 ApplyUser(remote);
             }
+
+            await LoadOrdersAsync();
         }
         catch { }
         finally
@@ -212,8 +252,8 @@ public partial class PerfilViewModel : ObservableObject
                 break;
 
             case "Mis pedidos":
-                RefreshOrders();
                 IsOrdersModalVisible = true;
+                await LoadOrdersAsync();
                 break;
 
             case "Mis datos":

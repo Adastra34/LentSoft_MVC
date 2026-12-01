@@ -238,6 +238,178 @@ public class ApiService : IApiService
         }
     }
 
+    public async Task<InvoiceDto> GetInvoiceDetailAsync(int id)
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync(ApiEndpoints.InvoiceDetail(id));
+            if (!response.IsSuccessStatusCode)
+            {
+                string msg = await TryExtractMessageAsync(response) ?? LocalizationService.Instance.GetString("Api_Error_LoadInvoiceDetail");
+                throw new ApiUnavailableException(msg);
+            }
+
+            var detail = await response.Content.ReadFromJsonAsync<InvoiceDto>();
+            return detail ?? throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_LoadInvoiceDetail"));
+        }
+        catch (ApiUnavailableException)
+        {
+            throw;
+        }
+        catch (JsonException ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_InvalidInvoicesResponse"), ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"), ex);
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_ConnectionInvoices"), ex);
+        }
+    }
+
+    public async Task<byte[]> DownloadInvoicePdfAsync(int id)
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync(ApiEndpoints.InvoicePdf(id));
+            if (!response.IsSuccessStatusCode)
+            {
+                string msg = await TryExtractMessageAsync(response) ?? LocalizationService.Instance.GetString("Api_Error_DownloadInvoicePdf");
+                throw new ApiUnavailableException(msg);
+            }
+
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            if (bytes == null || bytes.Length == 0)
+            {
+                throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_DownloadInvoicePdf"));
+            }
+
+            return bytes;
+        }
+        catch (ApiUnavailableException)
+        {
+            throw;
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"), ex);
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_DownloadInvoicePdf"), ex);
+        }
+    }
+
+    public async Task<MobileCheckoutResponseDto> CheckoutAsync(MobileCheckoutRequestDto request)
+    {
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync(ApiEndpoints.Checkout, request);
+            if (!response.IsSuccessStatusCode)
+            {
+                var rawContent = await response.Content.ReadAsStringAsync();
+                string? msg = null;
+                int? failedProductId = null;
+                string? failedProductName = null;
+
+                if (!string.IsNullOrWhiteSpace(rawContent))
+                {
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(rawContent);
+                        if (doc.RootElement.TryGetProperty("message", out var msgProp))
+                        {
+                            msg = msgProp.GetString();
+                        }
+                        if (doc.RootElement.TryGetProperty("failedProductId", out var pidProp) && pidProp.TryGetInt32(out var pid))
+                        {
+                            failedProductId = pid;
+                        }
+                        if (doc.RootElement.TryGetProperty("nombre", out var nameProp))
+                        {
+                            failedProductName = nameProp.GetString();
+                        }
+                    }
+                    catch { }
+                }
+
+                if ((int)response.StatusCode >= 500)
+                {
+                    throw new ApiUnavailableException(msg ?? LocalizationService.Instance.GetString("Error_Generic"));
+                }
+
+                throw new CheckoutValidationException(
+                    msg ?? LocalizationService.Instance.GetString("Api_Error_Checkout"),
+                    response.StatusCode,
+                    failedProductId,
+                    failedProductName);
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<MobileCheckoutResponseDto>();
+            return result ?? throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_Generic"));
+        }
+        catch (CheckoutValidationException)
+        {
+            throw;
+        }
+        catch (ApiUnavailableException)
+        {
+            throw;
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"), ex);
+        }
+        catch (TaskCanceledException ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_Timeout"), ex);
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"), ex);
+        }
+    }
+
+    public async Task<List<OrderRecordDto>> GetOrdersAsync()
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync(ApiEndpoints.Orders);
+            if (!response.IsSuccessStatusCode)
+            {
+                string msg = await TryExtractMessageAsync(response) ?? LocalizationService.Instance.GetString("Api_Error_LoadOrders");
+                throw new ApiUnavailableException(msg);
+            }
+
+            var orders = await response.Content.ReadFromJsonAsync<List<OrderApiDto>>();
+            if (orders == null)
+            {
+                throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_LoadOrders"));
+            }
+
+            return orders.Select(o => o.ToRecordDto()).ToList();
+        }
+        catch (ApiUnavailableException)
+        {
+            throw;
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_NoConnection"), ex);
+        }
+        catch (TaskCanceledException ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Error_Timeout"), ex);
+        }
+        catch (Exception ex)
+        {
+            throw new ApiUnavailableException(LocalizationService.Instance.GetString("Api_Error_LoadOrders"), ex);
+        }
+    }
+
     public async Task<AppointmentsResponseDto> GetAppointmentsAsync()
     {
         try

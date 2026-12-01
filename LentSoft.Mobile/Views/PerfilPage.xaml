@@ -350,43 +350,79 @@
                                      Aspect="AspectFit"/>
                     </Grid>
 
-                    <!-- Orders List -->
-                    <CollectionView Grid.Row="1" ItemsSource="{Binding Orders}">
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="models:OrderRecordDto">
-                                <Border Stroke="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" StrokeThickness="1" StrokeShape="RoundRectangle 14" Padding="12" Margin="0,0,0,10" BackgroundColor="{AppThemeBinding Light={StaticResource Lavender}, Dark={StaticResource DarkInnerBoxBg}}">
-                                    <VerticalStackLayout Spacing="6">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <Label Grid.Column="0" Text="{Binding OrderNumber}" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
-                                            <Border Grid.Column="1" BackgroundColor="#DEF7EC" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="6,2">
-                                                <Label Text="{Binding Status}" FontSize="10" FontAttributes="Bold" TextColor="#03543F"/>
-                                            </Border>
-                                        </Grid>
+                    <!-- Orders Loading / Error / List -->
+                    <Grid Grid.Row="1">
+                        <VerticalStackLayout Spacing="10"
+                                             HorizontalOptions="Center"
+                                             VerticalOptions="Center"
+                                             IsVisible="{Binding IsLoadingOrders}">
+                            <ActivityIndicator IsRunning="True" Color="{StaticResource Purple}" WidthRequest="36" HeightRequest="36"/>
+                            <Label Text="{Binding [Perfil_LoadingOrders], Source={x:Static services:LocalizationService.Instance}}"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
+                        </VerticalStackLayout>
 
-                                        <Label Text="{Binding Date, StringFormat='Fecha: {0:dd/MM/yyyy HH:mm}'}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
+                        <VerticalStackLayout Spacing="10"
+                                             HorizontalOptions="Center"
+                                             VerticalOptions="Center"
+                                             Padding="16"
+                                             IsVisible="{Binding HasOrdersError}">
+                            <Label Text="{Binding [ErrorTitle], Source={x:Static services:LocalizationService.Instance}}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource Coral}"
+                                   HorizontalOptions="Center"/>
+                            <Label Text="{Binding OrdersErrorMessage}"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
+                                   HorizontalTextAlignment="Center"/>
+                            <Button Text="{Binding [Retry], Source={x:Static services:LocalizationService.Instance}}"
+                                    Command="{Binding LoadOrdersCommand}"
+                                    BackgroundColor="{StaticResource Coral}"
+                                    TextColor="White"
+                                    FontAttributes="Bold"
+                                    CornerRadius="10"
+                                    HeightRequest="38"
+                                    Padding="18,0"/>
+                        </VerticalStackLayout>
 
-                                        <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" Margin="0,2"/>
+                        <CollectionView ItemsSource="{Binding Orders}" IsVisible="{Binding ShowOrdersList}">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:OrderRecordDto">
+                                    <Border Stroke="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" StrokeThickness="1" StrokeShape="RoundRectangle 14" Padding="12" Margin="0,0,0,10" BackgroundColor="{AppThemeBinding Light={StaticResource Lavender}, Dark={StaticResource DarkInnerBoxBg}}">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <Label Grid.Column="0" Text="{Binding OrderNumber}" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
+                                                <Border Grid.Column="1" BackgroundColor="#DEF7EC" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="6,2">
+                                                    <Label Text="{Binding Status}" FontSize="10" FontAttributes="Bold" TextColor="#03543F"/>
+                                                </Border>
+                                            </Grid>
 
-                                        <!-- Items Summary -->
-                                        <Label Text="{Binding ItemsSummary}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" LineBreakMode="WordWrap"/>
+                                            <Label Text="{Binding DisplayDate, StringFormat='Fecha: {0}'}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
 
-                                        <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                                            <Label Grid.Column="0" Text="{Binding [Perfil_TotalLabel], Source={x:Static services:LocalizationService.Instance}}" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
-                                            <Label Grid.Column="1" Text="{Binding DisplayTotal}" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
-                                        </Grid>
-                                    </VerticalStackLayout>
-                                </Border>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
+                                            <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" Margin="0,2"/>
 
-                        <CollectionView.EmptyView>
-                            <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="30">
-                                <Image Source="icon_package_purple.svg" WidthRequest="36" HeightRequest="36" HorizontalOptions="Center"/>
-                                <Label Text="{Binding [Perfil_EmptyOrdersTitle], Source={x:Static services:LocalizationService.Instance}}" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalOptions="Center"/>
-                                <Label Text="{Binding [Perfil_EmptyOrdersDesc], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" TextColor="{StaticResource Muted}" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
-                            </VerticalStackLayout>
-                        </CollectionView.EmptyView>
-                    </CollectionView>
+                                            <!-- Items Summary -->
+                                            <Label Text="{Binding ItemsSummary}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" LineBreakMode="WordWrap"/>
+
+                                            <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                                                <Label Grid.Column="0" Text="{Binding [Perfil_TotalLabel], Source={x:Static services:LocalizationService.Instance}}" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                                <Label Grid.Column="1" Text="{Binding DisplayTotal}" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
+                                            </Grid>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+
+                            <CollectionView.EmptyView>
+                                <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center" Padding="30" IsVisible="{Binding NoOrders}">
+                                    <Image Source="icon_package_purple.svg" WidthRequest="36" HeightRequest="36" HorizontalOptions="Center"/>
+                                    <Label Text="{Binding [Perfil_EmptyOrdersTitle], Source={x:Static services:LocalizationService.Instance}}" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalOptions="Center"/>
+                                    <Label Text="{Binding [Perfil_EmptyOrdersDesc], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" TextColor="{StaticResource Muted}" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+                                </VerticalStackLayout>
+                            </CollectionView.EmptyView>
+                        </CollectionView>
+                    </Grid>
 
                     <Button Grid.Row="2" Text="{Binding [Close], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding CloseOrdersCommand}" BackgroundColor="{StaticResource Purple}" TextColor="White" FontAttributes="Bold" CornerRadius="12" HeightRequest="44"/>
                 </Grid>
