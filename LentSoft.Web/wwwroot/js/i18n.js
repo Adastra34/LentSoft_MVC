@@ -66,6 +66,7 @@
         'home.dl.appDesc': { es: 'Disponible para Android 8.0 o superior. Consulta tus citas, facturas y la tienda desde tu celular.', en: 'Available for Android 8.0 or higher. Check your appointments, invoices, and the shop from your phone.' },
         'home.dl.apk': { es: 'Descargar APK', en: 'Download APK' },
         'home.dl.manual': { es: 'Manual de usuario', en: 'User Manual' },
+        'home.dl.presentation': { es: 'Presentación', en: 'Presentation' },
         'home.dl.hint': { es: 'Si Android bloquea la instalación, habilita «Instalar apps desconocidas» para tu navegador.', en: 'If Android blocks installation, enable "Install unknown apps" for your browser.' },
         'home.dl.qrTitle': { es: 'Escanea y conoce el folleto', en: 'Scan and explore the brochure' },
         'home.dl.qrDesc': { es: 'Apunta la cámara de tu celular al código', en: 'Point your phone\'s camera at the code' },
