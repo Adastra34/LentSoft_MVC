@@ -27,13 +27,13 @@ public class CheckoutService : ICheckoutService
         _logger = logger;
     }
 
-    public async Task<CheckoutConfirmResult> ConfirmarCompraAsync(int userId, CheckoutConfirmRequest request)
+    public async Task<CheckoutConfirmResult> ConfirmarCompraAsync(int userId, CheckoutConfirmRequest request, Cart? fallbackCart = null)
     {
         for (int attempt = 0; attempt <= MaxTransientRetries; attempt++)
         {
             try
             {
-                return await ExecuteConfirmOnceAsync(userId, request);
+                return await ExecuteConfirmOnceAsync(userId, request, fallbackCart);
             }
             catch (SqlException ex) when ((ex.Number == 1205 || ex.Number == -2) && attempt < MaxTransientRetries)
             {
@@ -56,7 +56,7 @@ public class CheckoutService : ICheckoutService
         };
     }
 
-    private async Task<CheckoutConfirmResult> ExecuteConfirmOnceAsync(int userId, CheckoutConfirmRequest request)
+    private async Task<CheckoutConfirmResult> ExecuteConfirmOnceAsync(int userId, CheckoutConfirmRequest request, Cart? fallbackCart = null)
     {
         using var transaction = await _context.Database.BeginTransactionAsync();
         try
@@ -65,6 +65,13 @@ public class CheckoutService : ICheckoutService
                 .Include(c => c.CartItems)
                     .ThenInclude(ci => ci.Product)
                 .FirstOrDefaultAsync(c => c.UserId == userId);
+
+            var usingTransientCart = false;
+            if ((cart == null || !cart.CartItems.Any()) && fallbackCart != null && fallbackCart.Id == 0 && fallbackCart.CartItems.Any())
+            {
+                cart = fallbackCart;
+                usingTransientCart = true;
+            }
 
             if (cart == null || !cart.CartItems.Any())
             {
@@ -145,18 +152,21 @@ public class CheckoutService : ICheckoutService
             }
 
             // 3. Vaciar el carrito dentro de la misma transacción (protección atómica contra doble clic / reenvío)
-            var deletedCartItems = await _context.CartItems
-                .Where(ci => ci.CartId == cart.Id)
-                .ExecuteDeleteAsync();
-
-            if (deletedCartItems == 0)
+            if (!usingTransientCart)
             {
-                await transaction.RollbackAsync();
-                return new CheckoutConfirmResult
+                var deletedCartItems = await _context.CartItems
+                    .Where(ci => ci.CartId == cart.Id)
+                    .ExecuteDeleteAsync();
+
+                if (deletedCartItems == 0)
                 {
-                    Status = CheckoutStatus.DuplicateOrConflict,
-                    Message = "Esta compra ya fue procesada anteriormente."
-                };
+                    await transaction.RollbackAsync();
+                    return new CheckoutConfirmResult
+                    {
+                        Status = CheckoutStatus.DuplicateOrConflict,
+                        Message = "Esta compra ya fue procesada anteriormente."
+                    };
+                }
             }
 
             // 4. Crear orden, ítems, movimientos de inventario y pago

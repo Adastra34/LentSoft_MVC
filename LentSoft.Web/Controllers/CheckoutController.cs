@@ -121,7 +121,7 @@ public class CheckoutController : Controller
             Expiracion = model.Expiracion,
             Cvv = model.Cvv,
             DireccionEnvio = model.DireccionEnvio
-        });
+        }, cart);
 
         if (result.Success && result.Order != null)
         {

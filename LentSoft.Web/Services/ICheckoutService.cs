@@ -33,5 +33,5 @@ public class CheckoutConfirmResult
 
 public interface ICheckoutService
 {
-    Task<CheckoutConfirmResult> ConfirmarCompraAsync(int userId, CheckoutConfirmRequest request);
+    Task<CheckoutConfirmResult> ConfirmarCompraAsync(int userId, CheckoutConfirmRequest request, Cart? fallbackCart = null);
 }

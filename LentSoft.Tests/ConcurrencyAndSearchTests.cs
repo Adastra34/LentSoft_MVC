@@ -82,6 +82,7 @@ public class ConcurrencyAndSearchTests : IDisposable
                 Nombre = $"User{i}",
                 Apellido = "Test",
                 Email = $"user{i}_{Guid.NewGuid():N}@test.local",
+                NumeroDocumento = Guid.NewGuid().ToString("N")[..12],
                 PasswordHash = "hash",
                 Role = "usuario",
                 Activo = true
@@ -213,7 +214,7 @@ public class ConcurrencyAndSearchTests : IDisposable
         await using var ctx = CreateContext();
         var p1 = new Product { Nombre = "Gafa Uno", Categoria = "monturas", Precio = 100000m, StockLocal = 3, Stock = 3, Activo = true };
         var p2 = new Product { Nombre = "Gafa Dos", Categoria = "monturas", Precio = 200000m, StockLocal = 0, Stock = 0, Activo = true };
-        var user = new User { Nombre = "Roll", Apellido = "Back", Email = $"rb_{Guid.NewGuid():N}@test.local", PasswordHash = "h", Role = "usuario", Activo = true };
+        var user = new User { Nombre = "Roll", Apellido = "Back", Email = $"rb_{Guid.NewGuid():N}@test.local", NumeroDocumento = Guid.NewGuid().ToString("N")[..12], PasswordHash = "h", Role = "usuario", Activo = true };
         ctx.Products.AddRange(p1, p2);
         ctx.Users.Add(user);
         await ctx.SaveChangesAsync();
