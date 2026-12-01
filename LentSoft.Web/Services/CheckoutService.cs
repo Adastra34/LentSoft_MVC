@@ -67,7 +67,7 @@ public class CheckoutService : ICheckoutService
                 .FirstOrDefaultAsync(c => c.UserId == userId);
 
             var usingTransientCart = false;
-            if ((cart == null || !cart.CartItems.Any()) && fallbackCart != null && fallbackCart.Id == 0 && fallbackCart.CartItems.Any())
+            if (cart == null && fallbackCart != null && fallbackCart.CartItems.Any())
             {
                 cart = fallbackCart;
                 usingTransientCart = true;
