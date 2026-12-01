@@ -314,7 +314,19 @@
             elSrvOpto.value = srvValOpto;
         }
         document.getElementById('edit-cita-fechahora').value = btn.getAttribute('data-fechahora');
-        document.getElementById('edit-cita-estado').value = btn.getAttribute('data-estado').toLowerCase();
+        const estadoActual = (btn.getAttribute('data-estado') || '').toLowerCase();
+        const selectEstado = document.getElementById('edit-cita-estado');
+        const hintEstado = document.getElementById('edit-cita-estado-hint');
+        if (selectEstado) {
+            const esCompletada = estadoActual === 'completada';
+            Array.from(selectEstado.options).forEach(opt => {
+                opt.disabled = esCompletada && opt.value !== 'completada';
+            });
+            selectEstado.value = estadoActual;
+            selectEstado.style.backgroundColor = esCompletada ? 'var(--purple-50)' : '';
+            selectEstado.style.cursor = esCompletada ? 'not-allowed' : '';
+            if (hintEstado) hintEstado.style.display = esCompletada ? 'block' : 'none';
+        }
         document.getElementById('edit-cita-notas').value = btn.getAttribute('data-notas');
         document.getElementById('modal-editar-cita').style.display = 'flex';
     }

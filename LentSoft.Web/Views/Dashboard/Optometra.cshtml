@@ -6,9 +6,9 @@
         id = c.Id,
         paciente = c.User?.Nombre ?? "Paciente",
         servicio = c.Servicio,
-        fechaHora = c.FechaHora.ToLocalTime().ToString("yyyy-MM-ddTHH:mm:ss"),
-        fechaStr = c.FechaHora.ToLocalTime().ToString("yyyy-MM-dd"),
-        horaStr = c.FechaHora.ToLocalTime().ToString("HH:mm"),
+        fechaHora = c.FechaHora.ToString("yyyy-MM-ddTHH:mm:ss"),
+        fechaStr = c.FechaHora.ToString("yyyy-MM-dd"),
+        horaStr = c.FechaHora.ToString("HH:mm"),
         estado = c.Estado
     }));
 }
