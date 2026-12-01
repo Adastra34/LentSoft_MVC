@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using LentSoft.Web.Data;
 using LentSoft.Web.Models.Entities;
@@ -16,24 +17,33 @@ public class CheckoutController : Controller
     private readonly ICartService _cartService;
     private readonly LentSoftDbContext _context;
     private readonly IPasarelaPagoService _pasarelaPagoService;
-    private readonly IInventoryService _inventoryService;
-    private readonly IInvoiceService _invoiceService;
-    private readonly ILogger<CheckoutController> _logger;
+    private readonly ICheckoutService _checkoutService;
+    private readonly ILogger<CheckoutController>? _logger;
 
+    [ActivatorUtilitiesConstructor]
     public CheckoutController(
-        ICartService cartService, 
+        ICartService cartService,
         LentSoftDbContext context,
         IPasarelaPagoService pasarelaPagoService,
-        IInventoryService inventoryService,
-        IInvoiceService invoiceService,
-        ILogger<CheckoutController> logger)
+        ICheckoutService checkoutService,
+        ILogger<CheckoutController>? logger = null)
     {
         _cartService = cartService;
         _context = context;
         _pasarelaPagoService = pasarelaPagoService;
-        _inventoryService = inventoryService;
-        _invoiceService = invoiceService;
+        _checkoutService = checkoutService;
         _logger = logger;
+    }
+
+    public CheckoutController(
+        ICartService cartService,
+        LentSoftDbContext context,
+        IPasarelaPagoService pasarelaPagoService,
+        IInventoryService _,
+        IInvoiceService? invoiceService = null,
+        ILogger<CheckoutController>? logger = null)
+        : this(cartService, context, pasarelaPagoService, new CheckoutService(context, pasarelaPagoService, invoiceService), logger)
+    {
     }
 
     private int GetCurrentUserId()
@@ -93,6 +103,7 @@ public class CheckoutController : Controller
             return View("Index", model);
         }
 
+        // Pre-validación rápida antes de intentar la transacción atómica
         foreach (var item in cart.CartItems)
         {
             if (item.Product == null || !item.Product.HasStock(item.Cantidad))
@@ -109,141 +120,40 @@ public class CheckoutController : Controller
             return View("Index", model);
         }
 
-        var total = cart.CartItems.Sum(ci => ci.Subtotal);
-
-        // 1. Abrir transacción ANTES de procesar con la pasarela para atomicidad
-        await using var dbTransaction = await _context.Database.BeginTransactionAsync();
-        bool committed = false;
-
-        try
+        var result = await _checkoutService.ConfirmarCompraAsync(userId, new CheckoutConfirmRequest
         {
-            var dto = new TarjetaPagoDTO
-            {
-                NumeroTarjeta = model.NumeroTarjeta,
-                NombreTitular = model.NombreTarjeta,
-                FechaExpiracion = model.Expiracion,
-                Cvv = model.Cvv,
-                Monto = total,
-                Responsable = $"Cliente #{userId} (Checkout Web)"
-            };
+            NumeroTarjeta = model.NumeroTarjeta,
+            NombreTarjeta = model.NombreTarjeta,
+            Expiracion = model.Expiracion,
+            Cvv = model.Cvv,
+            DireccionEnvio = model.DireccionEnvio
+        }, cart);
 
-            var resultadoPasarela = await _pasarelaPagoService.ProcesarPagoTarjetaAsync(dto);
-
-            if (!resultadoPasarela.Exitoso)
-            {
-                // Conservar auditoría de la transacción rechazada
-                await dbTransaction.CommitAsync();
-                committed = true;
-                ModelState.AddModelError("", TraducirMensajePasarela(resultadoPasarela.Mensaje));
-                model.Cart = cart;
-                return View("Index", model);
-            }
-
-            // 2. Crear Order y OrderItems tras aprobación
-            var numeroLimpio = LimpiarNumeroTarjeta(model.NumeroTarjeta);
-            var marca = _pasarelaPagoService.DetectarMarcaTarjeta(numeroLimpio);
-            var ultimos4 = numeroLimpio.Substring(Math.Max(0, numeroLimpio.Length - 4));
-
-            var order = new Order
-            {
-                UserId = userId,
-                FechaPedido = DateTime.UtcNow,
-                Estado = "pagado",
-                EstadoPago = "pagado",
-                DireccionEnvio = model.DireccionEnvio,
-                Total = total,
-                MontoPagado = total,
-                MetodoPagoSimulado = $"Tarjeta {marca} (****{ultimos4})"
-            };
-
-            foreach (var item in cart.CartItems)
-            {
-                await _inventoryService.DisminuirStockAsync(
-                    item.ProductId, 
-                    item.Cantidad, 
-                    InventoryConstants.MovementMotives.Venta, 
-                    "Venta Online (Cliente)",
-                    "Venta checkout online",
-                    "Venta Web");
-
-                order.OrderItems.Add(new OrderItem
-                {
-                    ProductId = item.ProductId,
-                    Cantidad = item.Cantidad,
-                    PrecioUnitario = item.PrecioUnitario
-                });
-            }
-
-            _context.Orders.Add(order);
-            await _context.SaveChangesAsync();
-
-            // Vincular la transacción de pasarela creada a esta nueva Orden
-            if (resultadoPasarela.Transaccion != null)
-            {
-                resultadoPasarela.Transaccion.VentaId = order.Id;
-                _context.TransaccionesPagos.Update(resultadoPasarela.Transaccion);
-            }
-
-            // Registrar el abono / pago completo automáticamente
-            var pago = new PagoVenta
-            {
-                VentaId = order.Id,
-                Monto = total,
-                FechaPago = DateTime.UtcNow,
-                MetodoPago = $"Tarjeta {marca} (****{ultimos4})",
-                Responsable = "Cliente (Pasarela Web)",
-                NumeroComprobante = $"REC-{DateTime.UtcNow.Year}-{(await _context.PagosVentas.CountAsync()) + 1:D4}"
-            };
-            _context.PagosVentas.Add(pago);
-
-            await _context.SaveChangesAsync();
-
-            // 3. Generar factura electrónica dentro de la misma transacción (atomicidad completa)
-            await _invoiceService.CreateAsync(new Invoice { OrderId = order.Id });
-
-            // 4. Limpiar carrito dentro de la transacción
-            await _cartService.ClearCartAsync(userId);
-
-            await dbTransaction.CommitAsync();
-            committed = true;
-
-            TempData["SuccessMessage"] = $"¡Pago procesado exitosamente por pasarela! {resultadoPasarela.Mensaje}";
-            return RedirectToAction("Confirmacion", new { orderId = order.Id });
+        if (result.Success && result.Order != null)
+        {
+            TempData["SuccessMessage"] = result.Message;
+            return RedirectToAction("Confirmacion", new { orderId = result.Order.Id });
         }
-        catch (DbUpdateConcurrencyException)
+
+        if (result.Status == CheckoutStatus.EmptyCart || result.Status == CheckoutStatus.DuplicateOrConflict)
         {
-            if (!committed)
-            {
-                await dbTransaction.RollbackAsync();
-                _context.ChangeTracker.Clear();
-            }
-            ModelState.AddModelError("", "El producto fue modificado por otro usuario, vuelve a intentarlo.");
-            model.Cart = cart;
+            TempData["ErrorMessage"] = result.Message;
+            return RedirectToAction("Index", "Cart");
+        }
+
+        if (result.Status == CheckoutStatus.PaymentFailed)
+        {
+            ModelState.AddModelError("", TraducirMensajePasarela(result.Message));
+            model.Cart = await _cartService.GetCartAsync(userId) ?? cart;
             return View("Index", model);
         }
-        catch (InvalidOperationException ex)
-        {
-            if (!committed)
-            {
-                await dbTransaction.RollbackAsync();
-                _context.ChangeTracker.Clear();
-            }
-            ModelState.AddModelError("", ex.Message);
-            model.Cart = cart;
-            return View("Index", model);
-        }
-        catch (Exception ex)
-        {
-            if (!committed)
-            {
-                await dbTransaction.RollbackAsync();
-                _context.ChangeTracker.Clear();
-            }
-            _logger.LogError(ex, "Error al procesar la compra en checkout");
-            ModelState.AddModelError("", "No pudimos completar tu compra. No se realizó ningún cobro ni pedido. Inténtalo nuevamente.");
-            model.Cart = cart;
-            return View("Index", model);
-        }
+
+        // Falta de stock u otro error controlado: recargar el carrito actualizado (con el agotado ya ajustado/quitado)
+        var updatedCart = await _cartService.GetCartAsync(userId);
+        TempData["ErrorMessage"] = result.Message;
+        ModelState.AddModelError("", result.Message);
+        model.Cart = updatedCart ?? cart;
+        return View("Index", model);
     }
 
     public async Task<IActionResult> Confirmacion(int orderId)

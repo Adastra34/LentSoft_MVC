@@ -35,11 +35,16 @@ public class CartService : ICartService
 
     public async Task<CartItem> AddToCartAsync(int userId, int productId, int cantidad)
     {
+        if (cantidad <= 0)
+        {
+            throw new ArgumentException("La cantidad debe ser mayor a cero.", nameof(cantidad));
+        }
+
         var cart = await GetOrCreateCartAsync(userId);
         var product = await _context.Products.FindAsync(productId);
-        if (product == null)
+        if (product == null || !product.Activo)
         {
-            throw new ArgumentException("Producto no encontrado");
+            throw new ArgumentException("Producto no encontrado o no disponible.");
         }
 
         var price = product.PrecioDescuento.HasValue && product.PrecioDescuento < product.Precio
@@ -47,9 +52,21 @@ public class CartService : ICartService
             : product.Precio;
 
         var cartItem = cart.CartItems.FirstOrDefault(ci => ci.ProductId == productId);
+        var nuevaCantidad = (cartItem?.Cantidad ?? 0) + cantidad;
+
+        if (product.Stock <= 0)
+        {
+            throw new InvalidOperationException($"Lo sentimos, «{product.Nombre}» no tiene stock disponible.");
+        }
+
+        if (nuevaCantidad > product.Stock)
+        {
+            throw new InvalidOperationException($"Solo hay {product.Stock} unidad(es) disponible(s) de «{product.Nombre}».");
+        }
+
         if (cartItem != null)
         {
-            cartItem.Cantidad += cantidad;
+            cartItem.Cantidad = nuevaCantidad;
             cartItem.PrecioUnitario = price; // Update to latest price
         }
         else
@@ -94,6 +111,15 @@ public class CartService : ICartService
         }
         else
         {
+            var product = await _context.Products.FindAsync(productId);
+            if (product == null || !product.Activo || product.Stock <= 0)
+            {
+                throw new InvalidOperationException("Este producto ya no tiene stock disponible.");
+            }
+            if (cantidad > product.Stock)
+            {
+                throw new InvalidOperationException($"Solo hay {product.Stock} unidad(es) disponible(s) de «{product.Nombre}».");
+            }
             cartItem.Cantidad = cantidad;
         }
 

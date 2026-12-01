@@ -7,7 +7,7 @@ public interface IProductService
     Task<List<Product>> GetAllAsync(bool includeInactive = false);
     Task<List<Product>> GetActiveAsync();
     Task<Product?> GetByIdAsync(int id);
-    Task<List<Product>> FilterAsync(string? categoria, string? marca, string? rangoPrecio);
+    Task<List<Product>> FilterAsync(string? categoria, string? marca, string? rangoPrecio, string? search = null);
     Task<List<string>> GetCategoriasAsync();
     Task<List<string>> GetMarcasAsync();
     Task<Product> CreateAsync(Product product);

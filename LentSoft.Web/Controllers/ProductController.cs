@@ -56,9 +56,10 @@ public class ProductController : Controller
     /// <summary>
     /// Public store page — migrated from Views/tienda.html
     /// </summary>
-    public async Task<IActionResult> Tienda(string? categoria, string? marca, string? rangoPrecio)
+    public async Task<IActionResult> Tienda(string? categoria, string? marca, string? rangoPrecio, string? search = null)
     {
-        var products = await _productService.FilterAsync(categoria, marca, rangoPrecio);
+        var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        var products = await _productService.FilterAsync(categoria, marca, rangoPrecio, normalizedSearch);
         var categorias = await _productService.GetCategoriasAsync();
         var marcas = await _productService.GetMarcasAsync();
         var featured = await _productService.GetFeaturedAsync();
@@ -81,6 +82,7 @@ public class ProductController : Controller
             Categoria = categoria,
             Marca = marca,
             RangoPrecio = rangoPrecio,
+            Search = normalizedSearch,
             Categorias = categorias,
             Marcas = marcas,
             FavoriteProductIds = favoriteIds

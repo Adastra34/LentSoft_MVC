@@ -30,7 +30,8 @@
                     Método de Pago Simulado
                 </h3>
 
-                <form asp-action="ConfirmarPago" method="post" style="display: flex; flex-direction: column; gap: 1.25rem;">
+                <form id="checkoutForm" asp-action="ConfirmarPago" method="post" style="display: flex; flex-direction: column; gap: 1.25rem;"
+                      onsubmit="var btn=document.getElementById('btnConfirmarPago'); if(btn){ if(btn.dataset.submitted==='1'){ return false; } btn.dataset.submitted='1'; btn.disabled=true; btn.style.opacity='0.7'; btn.querySelector('span').textContent='Procesando pago...'; }">
                     @Html.AntiForgeryToken()
                     <div asp-validation-summary="ModelOnly" style="color: var(--error); font-size: 0.85rem;"></div>
 
@@ -76,7 +77,7 @@
                         </p>
                     </div>
 
-                    <button type="submit" class="btn" style="width: 100%; background: linear-gradient(135deg, var(--purple-600), var(--purple-800)); color: white; border: none; border-radius: 0.75rem; padding: 0.9rem; font-size: 1rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: transform 0.2s; box-shadow: 0 4px 12px rgba(124,58,237,0.3); margin-top: 0.5rem;"
+                    <button type="submit" id="btnConfirmarPago" class="btn" style="width: 100%; background: linear-gradient(135deg, var(--purple-600), var(--purple-800)); color: white; border: none; border-radius: 0.75rem; padding: 0.9rem; font-size: 1rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: transform 0.2s; box-shadow: 0 4px 12px rgba(124,58,237,0.3); margin-top: 0.5rem;"
                             onmouseover="this.style.transform='translateY(-2px)'"
                             onmouseout="this.style.transform='translateY(0)'">
                         <span>Confirmar Pago</span> <icon name="credit-card" />

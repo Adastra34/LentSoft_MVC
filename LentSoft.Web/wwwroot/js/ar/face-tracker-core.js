@@ -1,5 +1,6 @@
 // face-tracker-core.js - Núcleo compartido de Face Tracking 2D y 3D para LentSoft AR
 // Reutilizado por la mini prueba de inicio, MuestraMontura y el visor de prueba del Admin.
+import { PoseSmoother, extractStableFacePose, computeCoverMapping } from './face-pose-math.js';
 
 let FaceLandmarkerModule = null;
 let FilesetResolverModule = null;
@@ -123,16 +124,10 @@ export function isLandmarkerReady() {
     return faceLandmarker !== null;
 }
 
-function lerp(start, end, factor) {
-    return start + (end - start) * factor;
-}
-
 function disposeThreeObject(obj) {
     if (!obj) return;
     obj.traverse((child) => {
-        if (child.geometry) {
-            child.geometry.dispose();
-        }
+        if (child.geometry) child.geometry.dispose();
         if (child.material) {
             const mats = Array.isArray(child.material) ? child.material : [child.material];
             mats.forEach((m) => {
@@ -148,9 +143,6 @@ function disposeThreeObject(obj) {
     });
 }
 
-/**
- * Monta una instancia de prueba virtual sobre un <video> y un <canvas> (y soporte opcional 3D WebGL).
- */
 export const FaceTryOn = {
     mount(options) {
         const videoEl = options.video;
@@ -160,36 +152,27 @@ export const FaceTryOn = {
         const onError = typeof options.onError === 'function' ? options.onError : () => {};
 
         const ctx = canvasEl ? canvasEl.getContext('2d') : null;
-        const SMOOTH_FACTOR = 0.40;
-        const MAX_GRACE_FRAMES = 12;
+        const smoother = new PoseSmoother({ graceMs: 300, fadeMs: 500 });
 
         let activeLoop = false;
-        let animationFrameId = null;
+        let rafId = null;
+        let vfcId = null;
         let stream = null;
-        let targetFps = 30;
-        let targetIntervalMs = 1000 / targetFps;
-        let lastDetectTimestamp = 0;
-        let recentDetectTimes = [];
-        let lostFaceFrames = 0;
-        let lastKnownValidState = null;
+        let lastVideoTime = -1;
+        let lastDetectTs = 0;
+        let wasTrackingFace = false;
 
         let lightCheckCounter = 0;
         let lightCanvas = null;
         let lightCtx = null;
         let isLowLight = false;
 
-        let smoothedState = {
-            midX: null,
-            midY: null,
-            width: null,
-            height: null,
-            angle: null,
-            yaw: 0,
-            pitch: 0,
-            initialized: false
-        };
+        // Estado de geometría reutilizable (recalculado en resize/orientationchange)
+        let viewWidth = 640;
+        let viewHeight = 480;
+        let dpr = 1;
+        let coverMapping = computeCoverMapping(640, 480, 640, 480);
 
-        // Estado del frame activo (2D o 3D)
         let frameConfig = {
             escala: 2.30,
             offsetX: 0.00,
@@ -202,10 +185,9 @@ export const FaceTryOn = {
         };
         let currentFrameUrl = null;
         let currentFallbackUrl = options.fallbackSrc || null;
-        let currentFrameType = 'png'; // 'png' | 'glb'
+        let currentFrameType = 'png';
         let currentMonturaImg = new Image();
 
-        // Estado Three.js (para modelos .glb sobre rostro)
         let threeState = {
             renderer: null,
             scene: null,
@@ -216,6 +198,33 @@ export const FaceTryOn = {
             loadingToken: 0,
             canvas: null
         };
+
+        function syncCanvasGeometry() {
+            if (!canvasEl || !videoEl) return;
+            const rect = videoEl.getBoundingClientRect();
+            const w = Math.max(1, Math.round(rect.width || canvasEl.clientWidth || 640));
+            const h = Math.max(1, Math.round(rect.height || canvasEl.clientHeight || 480));
+            const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            if (w !== viewWidth || h !== viewHeight || nextDpr !== dpr || canvasEl.width !== w * nextDpr || canvasEl.height !== h * nextDpr) {
+                viewWidth = w;
+                viewHeight = h;
+                dpr = nextDpr;
+                canvasEl.width = Math.round(w * dpr);
+                canvasEl.height = Math.round(h * dpr);
+                if (ctx) {
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                }
+            }
+
+            const vw = videoEl.videoWidth || 640;
+            const vh = videoEl.videoHeight || 480;
+            coverMapping = computeCoverMapping(vw, vh, viewWidth, viewHeight);
+        }
+
+        const onViewportChange = () => syncCanvasGeometry();
+        window.addEventListener('resize', onViewportChange);
+        window.addEventListener('orientationchange', onViewportChange);
 
         function getOrCreateThreeCanvas() {
             if (threeState.canvas) return threeState.canvas;
@@ -289,8 +298,7 @@ export const FaceTryOn = {
                     const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
                     camera.position.set(0, 0, 2);
 
-                    const ambient = new THREE.AmbientLight(0xffffff, 1.35);
-                    scene.add(ambient);
+                    scene.add(new THREE.AmbientLight(0xffffff, 1.35));
                     const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
                     dirLight.position.set(0.5, 1.5, 2.5);
                     scene.add(dirLight);
@@ -310,16 +318,13 @@ export const FaceTryOn = {
                 cleanupThreeModel();
 
                 const loader = new GLTFLoader();
-                const gltf = await new Promise((resolve, reject) => {
-                    loader.load(glbUrl, resolve, undefined, reject);
-                });
+                const gltf = await new Promise((resolve, reject) => loader.load(glbUrl, resolve, undefined, reject));
 
                 if (token !== threeState.loadingToken) {
                     disposeThreeObject(gltf.scene);
                     return;
                 }
 
-                // Normalizar el modelo para que su ancho estándar sea 1.0 unidad centrada
                 const wrapper = new THREE.Group();
                 const root = gltf.scene;
                 const box = new THREE.Box3().setFromObject(root);
@@ -340,7 +345,7 @@ export const FaceTryOn = {
                     targetCanvas.style.display = 'block';
                 }
             } catch (err) {
-                console.warn('Fallo al cargar modelo 3D o WebGL en rostro; usando respaldo 2D:', err);
+                console.warn('Fallo al cargar modelo 3D o WebGL; usando respaldo 2D:', err);
                 threeState.webglFailed = true;
                 fallbackTo2D();
             }
@@ -357,52 +362,31 @@ export const FaceTryOn = {
         function load2DImage(url) {
             if (!url || typeof url !== 'string' || url.trim() === '') {
                 currentMonturaImg = new Image();
-                if (ctx && canvasEl) ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+                if (ctx && canvasEl) ctx.clearRect(0, 0, viewWidth, viewHeight);
                 return;
             }
             const img = new Image();
             img.src = url;
-            img.onload = () => {
-                currentMonturaImg = img;
-            };
+            img.onload = () => { currentMonturaImg = img; };
             img.onerror = () => {
                 currentMonturaImg = new Image();
-                if (ctx && canvasEl) ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+                if (ctx && canvasEl) ctx.clearRect(0, 0, viewWidth, viewHeight);
             };
         }
 
         function updateConfig(newConfig = {}) {
-            if (newConfig.escala !== undefined && newConfig.escala !== null && !isNaN(parseFloat(newConfig.escala))) {
-                frameConfig.escala = parseFloat(newConfig.escala);
-            }
-            if (newConfig.scale3d !== undefined && newConfig.scale3d !== null && !isNaN(parseFloat(newConfig.scale3d))) {
-                frameConfig.scale3d = parseFloat(newConfig.scale3d);
-            }
-            if (newConfig.offsetX !== undefined && newConfig.offsetX !== null && !isNaN(parseFloat(newConfig.offsetX))) {
-                frameConfig.offsetX = parseFloat(newConfig.offsetX);
-            }
-            if (newConfig.offsetY !== undefined && newConfig.offsetY !== null && !isNaN(parseFloat(newConfig.offsetY))) {
-                frameConfig.offsetY = parseFloat(newConfig.offsetY);
-            }
-            if (newConfig.offsetZ !== undefined && newConfig.offsetZ !== null && !isNaN(parseFloat(newConfig.offsetZ))) {
-                frameConfig.offsetZ = parseFloat(newConfig.offsetZ);
-            }
-            if (newConfig.rotationX !== undefined && newConfig.rotationX !== null && !isNaN(parseFloat(newConfig.rotationX))) {
-                frameConfig.rotationX = parseFloat(newConfig.rotationX);
-            }
-            if (newConfig.rotationY !== undefined && newConfig.rotationY !== null && !isNaN(parseFloat(newConfig.rotationY))) {
-                frameConfig.rotationY = parseFloat(newConfig.rotationY);
-            }
-            if (newConfig.rotationZ !== undefined && newConfig.rotationZ !== null && !isNaN(parseFloat(newConfig.rotationZ))) {
-                frameConfig.rotationZ = parseFloat(newConfig.rotationZ);
+            const numericKeys = ['escala', 'scale3d', 'offsetX', 'offsetY', 'offsetZ', 'rotationX', 'rotationY', 'rotationZ'];
+            for (const key of numericKeys) {
+                if (newConfig[key] !== undefined && newConfig[key] !== null) {
+                    const parsed = parseFloat(newConfig[key]);
+                    if (!isNaN(parsed)) frameConfig[key] = parsed;
+                }
             }
         }
 
         function setFrame(src, type = 'png', config = {}, fallbackUrl = null) {
             updateConfig(config);
-            if (fallbackUrl !== null) {
-                currentFallbackUrl = fallbackUrl;
-            }
+            if (fallbackUrl !== null) currentFallbackUrl = fallbackUrl;
             const normalizedType = (type || '').toLowerCase() === 'glb' ? 'glb' : 'png';
 
             if (!src || typeof src !== 'string' || src.trim() === '') {
@@ -416,7 +400,7 @@ export const FaceTryOn = {
             if (normalizedType === 'glb') {
                 currentFrameUrl = src;
                 currentFrameType = 'glb';
-                if (ctx && canvasEl) ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+                if (ctx && canvasEl) ctx.clearRect(0, 0, viewWidth, viewHeight);
                 loadThreeModel(src);
             } else {
                 currentFrameUrl = src;
@@ -449,30 +433,27 @@ export const FaceTryOn = {
                     isLowLight = false;
                     onState('low-light', false);
                 }
-            } catch {
-                // ignorar en contextos restringidos
-            }
+            } catch { /* ignorar */ }
         }
 
         function render3D(s) {
             const { renderer, scene, camera, modelGroup, loadedModel, canvas: tCanvas } = threeState;
             if (!renderer || !scene || !camera || !modelGroup || !loadedModel || !tCanvas) return;
 
-            const w = canvasEl.width || 640;
-            const h = canvasEl.height || 480;
-            if (tCanvas.width !== w || tCanvas.height !== h) {
-                tCanvas.width = w;
-                tCanvas.height = h;
+            const w = Math.max(1, viewWidth);
+            const h = Math.max(1, viewHeight);
+            if (tCanvas.width !== Math.round(w * dpr) || tCanvas.height !== Math.round(h * dpr)) {
+                renderer.setPixelRatio(dpr);
                 renderer.setSize(w, h, false);
                 camera.aspect = w / h;
                 camera.updateProjectionMatrix();
             }
 
-            // Convertir coordenadas de pantalla a mundo en z=0 para cámara perspectiva (fov=45, z=2)
             const vFov = (camera.fov * Math.PI) / 180;
             const worldHeight = 2 * Math.tan(vFov / 2) * camera.position.z;
             const worldWidth = worldHeight * camera.aspect;
 
+            // Offsets aplicados DESPUÉS del suavizado
             const nx = (s.midX / w) - 0.5;
             const ny = 0.5 - (s.midY / h);
             const worldX = nx * worldWidth + frameConfig.offsetX * 0.5;
@@ -494,159 +475,118 @@ export const FaceTryOn = {
             renderer.render(scene, camera);
         }
 
+        function processFrame(nowMs) {
+            if (!activeLoop) return;
+
+            if (videoEl && videoEl.readyState >= 2) {
+                syncCanvasGeometry();
+
+                let rawPose = null;
+                const videoTime = videoEl.currentTime;
+                const hasNewVideoFrame = videoTime !== lastVideoTime;
+
+                if (hasNewVideoFrame) {
+                    lastVideoTime = videoTime;
+                    // Garantizar timestamp monótono estrictamente creciente para detectForVideo
+                    const detectTs = nowMs > lastDetectTs ? nowMs : lastDetectTs + 1;
+                    lastDetectTs = detectTs;
+
+                    try {
+                        lightCheckCounter++;
+                        if (lightCheckCounter % 30 === 0) checkLuminance(videoEl);
+
+                        const results = faceLandmarker.detectForVideo(videoEl, detectTs);
+                        const lm = results?.faceLandmarks?.[0] || null;
+                        if (lm) {
+                            const aspectRatio = (currentMonturaImg.naturalWidth > 0)
+                                ? (currentMonturaImg.naturalHeight / currentMonturaImg.naturalWidth)
+                                : 0.45;
+                            rawPose = extractStableFacePose(lm, coverMapping, aspectRatio, frameConfig.escala);
+                        }
+                    } catch (err) {
+                        console.error('Error en detección facial:', err);
+                    }
+                } else if (smoother.lastValidPose) {
+                    rawPose = smoother.lastValidPose;
+                }
+
+                const pose = smoother.update(rawPose, nowMs);
+
+                if (pose.isTracking && !wasTrackingFace) {
+                    wasTrackingFace = true;
+                    onState('active');
+                } else if (!pose.isTracking && wasTrackingFace && pose.alpha < 1.0) {
+                    wasTrackingFace = false;
+                    onState('no-face');
+                }
+
+                ctx.clearRect(0, 0, viewWidth, viewHeight);
+
+                if (pose.visible) {
+                    if (currentFrameType === 'glb' && threeState.loadedModel) {
+                        render3D(pose);
+                    } else if (currentFrameUrl && currentMonturaImg.complete && currentMonturaImg.naturalWidth > 0) {
+                        if (threeState.canvas) threeState.canvas.style.display = 'none';
+                        ctx.save();
+                        ctx.globalAlpha = pose.alpha;
+                        ctx.translate(pose.midX, pose.midY);
+                        ctx.rotate(pose.angle);
+                        // Offsets aplicados DESPUÉS del suavizado
+                        const ox = pose.width * (frameConfig.offsetX || 0);
+                        const oy = pose.height * (frameConfig.offsetY || 0.12);
+                        ctx.drawImage(currentMonturaImg, -pose.width / 2 + ox, -pose.height / 2 + oy, pose.width, pose.height);
+                        ctx.restore();
+                    }
+                } else if (threeState.renderer && threeState.canvas) {
+                    threeState.renderer.clear();
+                }
+            }
+
+            scheduleNextFrame();
+        }
+
+        function scheduleNextFrame() {
+            if (!activeLoop) return;
+            if (videoEl && typeof videoEl.requestVideoFrameCallback === 'function') {
+                vfcId = videoEl.requestVideoFrameCallback((now) => processFrame(now || performance.now()));
+            } else {
+                rafId = requestAnimationFrame((now) => processFrame(now || performance.now()));
+            }
+        }
+
         function startDetectionLoop() {
             if (!faceLandmarker || !videoEl || !canvasEl || !ctx) return;
-
+            stopDetectionLoop();
             activeLoop = true;
-            lastDetectTimestamp = performance.now();
-            recentDetectTimes = [];
-            lostFaceFrames = 0;
-            lastKnownValidState = null;
-            smoothedState.initialized = false;
+            lastVideoTime = -1;
+            lastDetectTs = 0;
+            wasTrackingFace = false;
+            smoother.reset();
+            syncCanvasGeometry();
 
             if (currentFrameType === 'glb' && threeState.canvas && threeState.loadedModel) {
                 threeState.canvas.style.display = 'block';
             }
 
-            function renderLoop(currentTimestamp) {
-                if (!activeLoop) return;
-
-                if (videoEl && videoEl.readyState >= 2) {
-                    if (canvasEl.width !== videoEl.videoWidth || canvasEl.height !== videoEl.videoHeight) {
-                        canvasEl.width = videoEl.videoWidth || 640;
-                        canvasEl.height = videoEl.videoHeight || 480;
-                    }
-
-                    const elapsed = currentTimestamp - lastDetectTimestamp;
-                    if (elapsed >= targetIntervalMs) {
-                        lastDetectTimestamp = currentTimestamp;
-                        const detectStart = performance.now();
-
-                        try {
-                            const results = faceLandmarker.detectForVideo(videoEl, currentTimestamp);
-                            const detectDuration = performance.now() - detectStart;
-
-                            recentDetectTimes.push(detectDuration);
-                            if (recentDetectTimes.length > 10) recentDetectTimes.shift();
-                            const avgDur = recentDetectTimes.reduce((a, b) => a + b, 0) / recentDetectTimes.length;
-                            if (avgDur > 40 && targetFps > 18) {
-                                targetFps = 20;
-                                targetIntervalMs = 1000 / targetFps;
-                            } else if (avgDur < 20 && targetFps < 30) {
-                                targetFps = 30;
-                                targetIntervalMs = 1000 / targetFps;
-                            }
-
-                            lightCheckCounter++;
-                            if (lightCheckCounter % 30 === 0) checkLuminance(videoEl);
-
-                            const hasFace = results && results.faceLandmarks && results.faceLandmarks.length > 0;
-                            if (hasFace) {
-                                if (lostFaceFrames > MAX_GRACE_FRAMES) {
-                                    onState('active');
-                                }
-                                lostFaceFrames = 0;
-                                const lm = results.faceLandmarks[0];
-                                if (lm[468] && lm[473]) {
-                                    const lx = lm[468].x * canvasEl.width;
-                                    const ly = lm[468].y * canvasEl.height;
-                                    const rx = lm[473].x * canvasEl.width;
-                                    const ry = lm[473].y * canvasEl.height;
-
-                                    const rawMidX = (lx + rx) / 2;
-                                    const rawMidY = (ly + ry) / 2;
-                                    const dx = rx - lx;
-                                    const dy = ry - ly;
-                                    const rawDist = Math.sqrt(dx * dx + dy * dy);
-                                    const rawAngle = Math.atan2(dy, dx);
-
-                                    // Estimación simple de yaw/pitch para 3D usando profundidad z de iris
-                                    const dz = (lm[473].z || 0) - (lm[468].z || 0);
-                                    const rawYaw = Math.atan2(dz, Math.max(0.01, Math.abs(lm[473].x - lm[468].x)));
-                                    const rawPitch = lm[6] && lm[10] ? Math.atan2((lm[6].z || 0) - (lm[10].z || 0), 0.15) * 0.4 : 0;
-
-                                    const rawWidth = rawDist * (frameConfig.escala || 2.30);
-                                    const ratio = (currentMonturaImg.naturalWidth > 0)
-                                        ? (currentMonturaImg.naturalHeight / currentMonturaImg.naturalWidth)
-                                        : 0.45;
-                                    const rawHeight = rawWidth * ratio;
-
-                                    if (!smoothedState.initialized) {
-                                        smoothedState = {
-                                            midX: rawMidX,
-                                            midY: rawMidY,
-                                            width: rawWidth,
-                                            height: rawHeight,
-                                            angle: rawAngle,
-                                            yaw: rawYaw,
-                                            pitch: rawPitch,
-                                            initialized: true
-                                        };
-                                    } else {
-                                        smoothedState.midX = lerp(smoothedState.midX, rawMidX, SMOOTH_FACTOR);
-                                        smoothedState.midY = lerp(smoothedState.midY, rawMidY, SMOOTH_FACTOR);
-                                        smoothedState.width = lerp(smoothedState.width, rawWidth, SMOOTH_FACTOR);
-                                        smoothedState.height = lerp(smoothedState.height, rawHeight, SMOOTH_FACTOR);
-                                        smoothedState.angle = lerp(smoothedState.angle, rawAngle, SMOOTH_FACTOR);
-                                        smoothedState.yaw = lerp(smoothedState.yaw, rawYaw, SMOOTH_FACTOR);
-                                        smoothedState.pitch = lerp(smoothedState.pitch, rawPitch, SMOOTH_FACTOR);
-                                    }
-
-                                    lastKnownValidState = { ...smoothedState };
-                                }
-                            } else {
-                                lostFaceFrames++;
-                                if (lostFaceFrames === MAX_GRACE_FRAMES + 1) {
-                                    onState('no-face');
-                                }
-                            }
-                        } catch (err) {
-                            console.error('Error en detección facial:', err);
-                        }
-                    }
-
-                    ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
-
-                    const showOverlay = (lostFaceFrames <= MAX_GRACE_FRAMES) && lastKnownValidState;
-                    if (showOverlay && currentFrameType === 'glb' && threeState.loadedModel) {
-                        render3D(lastKnownValidState);
-                    } else if (showOverlay && currentFrameUrl && currentMonturaImg.complete && currentMonturaImg.naturalWidth > 0) {
-                        if (threeState.canvas) threeState.canvas.style.display = 'none';
-                        const s = lastKnownValidState;
-                        const alpha = Math.max(0.2, 1.0 - (lostFaceFrames / (MAX_GRACE_FRAMES + 1)) * 0.7);
-                        ctx.save();
-                        ctx.globalAlpha = alpha;
-                        ctx.translate(s.midX, s.midY);
-                        ctx.rotate(s.angle);
-                        const ox = s.width * (frameConfig.offsetX || 0);
-                        const oy = s.height * (frameConfig.offsetY || 0.12);
-                        ctx.drawImage(currentMonturaImg, -s.width / 2 + ox, -s.height / 2 + oy, s.width, s.height);
-                        ctx.restore();
-                    } else if (threeState.renderer && threeState.canvas) {
-                        threeState.renderer.clear();
-                    }
-                }
-
-                animationFrameId = requestAnimationFrame(renderLoop);
-            }
-
-            animationFrameId = requestAnimationFrame(renderLoop);
+            scheduleNextFrame();
         }
 
         function stopDetectionLoop() {
             activeLoop = false;
-            if (animationFrameId) {
-                cancelAnimationFrame(animationFrameId);
-                animationFrameId = null;
+            if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
             }
-            if (ctx && canvasEl) ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+            if (vfcId !== null && videoEl && typeof videoEl.cancelVideoFrameCallback === 'function') {
+                try { videoEl.cancelVideoFrameCallback(vfcId); } catch { /* ignorar */ }
+                vfcId = null;
+            }
+            if (ctx && canvasEl) ctx.clearRect(0, 0, viewWidth, viewHeight);
             if (threeState.renderer && threeState.canvas) {
                 threeState.renderer.clear();
                 threeState.canvas.style.display = 'none';
             }
-            lostFaceFrames = 0;
-            lastKnownValidState = null;
-            smoothedState.initialized = false;
+            smoother.reset();
         }
 
         async function startCameraAndTracking() {
@@ -702,18 +642,13 @@ export const FaceTryOn = {
         function stopAll() {
             stopDetectionLoop();
             if (stream) {
-                try {
-                    stream.getTracks().forEach((t) => t.stop());
-                } catch { /* ignorar */ }
+                try { stream.getTracks().forEach((t) => t.stop()); } catch { /* ignorar */ }
                 stream = null;
             }
-            if (videoEl) {
-                videoEl.srcObject = null;
-            }
+            if (videoEl) videoEl.srcObject = null;
             onState('stopped');
         }
 
-        // Inicializar frame inicial si fue provisto
         if (options.frameSrc) {
             setFrame(options.frameSrc, options.frameType || 'png', options.config || {}, options.fallbackSrc || null);
         }
@@ -726,11 +661,13 @@ export const FaceTryOn = {
             setFrame,
             updateConfig,
             dispose: () => {
+                window.removeEventListener('resize', onViewportChange);
+                window.removeEventListener('orientationchange', onViewportChange);
                 stopAll();
                 disposeThreeAll();
             },
             isRunning: () => activeLoop,
-            getTargetFps: () => targetFps
+            getTargetFps: () => 30
         };
     }
 };
