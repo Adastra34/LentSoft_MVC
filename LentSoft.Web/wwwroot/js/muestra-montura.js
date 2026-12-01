@@ -197,8 +197,8 @@ function selectProduct(id) {
 
     // Actualizar aviso de disponibilidad AR y estado del botón
     const arNotice = document.getElementById('arUnavailableNotice');
-    const effectiveOverlay = product.modelPath || product.imagenOverlayUrl || '';
-    const hasOverlay = Boolean(effectiveOverlay && effectiveOverlay.trim() !== '');
+    const effectiveOverlay = getEffectiveOverlay(product);
+    const hasOverlay = Boolean(effectiveOverlay);
 
     if (arNotice) {
         arNotice.style.display = hasOverlay ? 'none' : 'flex';
@@ -223,13 +223,29 @@ function selectProduct(id) {
     }
 
     // Actualizar overlay en vivo si el tracking está activo
-    if (typeof window !== 'undefined' && window.faceTracking) {
-        window.faceTracking.cambiarMontura(product.imagenOverlayUrl, {
-            escala: product.escalaOverlay,
-            offsetX: product.offsetXOverlay,
-            offsetY: product.offsetYOverlay
-        });
+    if (typeof window !== 'undefined' && window.faceTracking && effectiveOverlay) {
+        window.faceTracking.cambiarMontura(effectiveOverlay, buildOverlayConfig(product));
     }
+}
+
+function getEffectiveOverlay(product) {
+    if (!product) return '';
+    return (product.modelPath || product.imagenOverlayUrl || '').trim();
+}
+
+function buildOverlayConfig(product) {
+    return {
+        modelType: product.modelType || 'png',
+        fallbackUrl: product.imagenOverlayUrl || product.imagenUrl || '',
+        escala: product.escalaOverlay,
+        offsetX: product.offsetXOverlay,
+        offsetY: product.offsetYOverlay,
+        offsetZ: product.offsetZ || 0,
+        rotationX: product.rotationX || 0,
+        rotationY: product.rotationY || 0,
+        rotationZ: product.rotationZ || 0,
+        scale3d: product.scale3d || 1.0
+    };
 }
 
 // Escuchar cambios globales de idioma
@@ -299,7 +315,8 @@ async function startCamera() {
         // 2. Verificar overlay del producto seleccionado
         const productsData = getProducts();
         const product = productsData.find(p => p.id === currentSelectedId);
-        if (!product || !product.imagenOverlayUrl || product.imagenOverlayUrl.trim() === '') {
+        const effectiveOverlay = getEffectiveOverlay(product);
+        if (!product || !effectiveOverlay) {
             showCameraError(
                 lang === 'en'
                     ? 'This frame does not have an AR preview image available.'
@@ -341,18 +358,7 @@ async function startCamera() {
                     ]);
                 }
 
-                tracking.cambiarMontura(product.modelPath || product.imagenOverlayUrl, {
-                    modelType: product.modelType || 'png',
-                    fallbackUrl: product.imagenOverlayUrl || product.imagenUrl || '',
-                    escala: product.escalaOverlay,
-                    offsetX: product.offsetXOverlay,
-                    offsetY: product.offsetYOverlay,
-                    offsetZ: product.offsetZ || 0,
-                    rotationX: product.rotationX || 0,
-                    rotationY: product.rotationY || 0,
-                    rotationZ: product.rotationZ || 0,
-                    scale3d: product.scale3d || 1.0
-                });
+                tracking.cambiarMontura(getEffectiveOverlay(product), buildOverlayConfig(product));
 
                 tracking.iniciarDeteccion(video, canvas);
                 if (canvas) canvas.style.display = 'block';
@@ -438,7 +444,7 @@ function stopCamera() {
 
     const productsData = getProducts();
     const product = productsData.find(p => p.id === currentSelectedId);
-    const hasOverlay = Boolean(product && product.imagenOverlayUrl && product.imagenOverlayUrl.trim() !== '');
+    const hasOverlay = Boolean(getEffectiveOverlay(product));
     setStartBtn(hasOverlay ? 'idle' : 'unavailable');
 }
 

@@ -186,7 +186,11 @@
                                 
                                 <!-- Thumbnail Image -->
                                 <div style="height: 130px; background: var(--gray-50); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;">
-                                    @if (string.IsNullOrWhiteSpace(item.ImagenOverlayUrl))
+                                    @{
+                                        frameModels.TryGetValue(item.Id, out var itemModel);
+                                        var hasArPreview = !string.IsNullOrWhiteSpace(itemModel?.ModelPath) || !string.IsNullOrWhiteSpace(item.ImagenOverlayUrl);
+                                    }
+                                    @if (!hasArPreview)
                                     {
                                         <span style="position: absolute; top: 0.5rem; left: 0.5rem; background: rgba(107, 114, 128, 0.9); color: white; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.65rem; font-weight: 700; z-index: 2;">
                                             Sin prueba AR
