@@ -55,9 +55,27 @@ public class ProductService : IProductService
     /// Filter products by category, brand, and price range.
     /// Migrated from the filter dropdowns in tienda.html
     /// </summary>
-    public async Task<List<Product>> FilterAsync(string? categoria, string? marca, string? rangoPrecio)
+    public async Task<List<Product>> FilterAsync(string? categoria, string? marca, string? rangoPrecio, string? search = null)
     {
         var query = _context.Products.Where(p => p.Activo).AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            var escaped = term
+                .Replace("\\", "\\\\")
+                .Replace("%", "\\%")
+                .Replace("_", "\\_")
+                .Replace("[", "\\[");
+            var pattern = $"%{escaped}%";
+
+            query = query.Where(p =>
+                EF.Functions.Like(p.Nombre.ToLower(), pattern, "\\") ||
+                (p.Marca != null && EF.Functions.Like(p.Marca.ToLower(), pattern, "\\")) ||
+                (p.Descripcion != null && EF.Functions.Like(p.Descripcion.ToLower(), pattern, "\\")) ||
+                (p.Sku != null && EF.Functions.Like(p.Sku.ToLower(), pattern, "\\")) ||
+                EF.Functions.Like(p.Categoria.ToLower(), pattern, "\\"));
+        }
 
         if (!string.IsNullOrEmpty(categoria))
         {

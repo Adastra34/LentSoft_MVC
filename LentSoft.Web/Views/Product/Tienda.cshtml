@@ -45,6 +45,7 @@
                 <!-- Category Pill Tabs -->
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <a asp-action="Tienda"
+                       asp-route-search="@Model.Search"
                        style="padding: 0.5rem 1.25rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 600; text-decoration: none; transition: all 0.2s;
                               @(string.IsNullOrEmpty(Model.Categoria)
                                   ? "background: var(--purple-700); color: white; box-shadow: 0 2px 8px rgba(126,34,206,0.3);"
@@ -71,7 +72,7 @@
                             _ => ""
                         };
                         <a asp-action="Tienda" asp-route-categoria="@cat"
-                           asp-route-marca="@Model.Marca" asp-route-rangoPrecio="@Model.RangoPrecio"
+                           asp-route-marca="@Model.Marca" asp-route-rangoPrecio="@Model.RangoPrecio" asp-route-search="@Model.Search"
                            style="padding: 0.5rem 1.25rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 600; text-decoration: none; transition: all 0.2s;
                                   @(isActive
                                       ? "background: var(--purple-700); color: white; box-shadow: 0 2px 8px rgba(126,34,206,0.3);"
@@ -82,12 +83,19 @@
                     }
                 </div>
 
-                <!-- Secondary Filters (Marca + Precio) -->
-                <form asp-action="Tienda" method="get" style="display: flex; gap: 0.75rem; align-items: center;">
+                <!-- Secondary Filters (Búsqueda + Marca + Precio) -->
+                <form asp-action="Tienda" method="get" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
                     @if (!string.IsNullOrEmpty(Model.Categoria))
                     {
                         <input type="hidden" name="categoria" value="@Model.Categoria" />
                     }
+                    <div style="position: relative; display: flex; align-items: center;">
+                        <input type="search" name="search" value="@Model.Search" placeholder="Buscar por nombre o marca..." aria-label="Buscar en tienda"
+                               style="padding: 0.45rem 0.75rem; border-radius: 0.5rem; border: 1.5px solid var(--gray-200); font-size: 0.85rem; background: white; min-width: 210px;" />
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="padding: 0.45rem 0.9rem; font-size: 0.85rem; border-radius: 0.5rem;">
+                        Buscar
+                    </button>
                     <select name="marca" class="form-select" onchange="this.form.submit()"
                             style="padding: 0.45rem 0.75rem; border-radius: 0.5rem; border: 1.5px solid var(--gray-200); font-size: 0.85rem; background: white; min-width: 140px;">
                         <option value="" data-i18n="shop.allbrands">Todas las marcas</option>
@@ -103,7 +111,7 @@
                         <option value="500000-1500000" selected="@(Model.RangoPrecio == "500000-1500000")" data-i18n="shop.range">COP $500.000 - COP $1.500.000</option>
                         <option value="mas-1500000" selected="@(Model.RangoPrecio == "mas-1500000")" data-i18n="shop.morethan">Más de COP $1.500.000</option>
                     </select>
-                    @if (!string.IsNullOrEmpty(Model.Marca) || !string.IsNullOrEmpty(Model.RangoPrecio) || !string.IsNullOrEmpty(Model.Categoria))
+                    @if (!string.IsNullOrEmpty(Model.Marca) || !string.IsNullOrEmpty(Model.RangoPrecio) || !string.IsNullOrEmpty(Model.Categoria) || !string.IsNullOrEmpty(Model.Search))
                     {
                         <a asp-action="Tienda" style="color: var(--purple-700); font-size: 0.8rem; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.25rem;"><icon name="x" /> <span data-i18n="shop.clear">Limpiar</span></a>
                     }
@@ -115,8 +123,16 @@
             {
                 <div style="text-align: center; padding: 4rem 0;">
                     <div style="font-size: 3rem; margin-bottom: 1rem; color: var(--purple-600);"><icon name="search" /></div>
-                    <h3 style="color: var(--gray-600); margin-bottom: 0.5rem;" data-i18n="shop.noproducts">No se encontraron productos</h3>
-                    <p style="color: var(--gray-500);" data-i18n="shop.changefilters">Intenta cambiar los filtros de búsqueda.</p>
+                    @if (!string.IsNullOrWhiteSpace(Model.Search))
+                    {
+                        <h3 style="color: var(--purple-900); margin-bottom: 0.5rem;">No se encontraron productos para «@Model.Search»</h3>
+                        <p style="color: var(--gray-500);">Verifica la ortografía o intenta con otra marca o término.</p>
+                    }
+                    else
+                    {
+                        <h3 style="color: var(--gray-600); margin-bottom: 0.5rem;" data-i18n="shop.noproducts">No se encontraron productos</h3>
+                        <p style="color: var(--gray-500);" data-i18n="shop.changefilters">Intenta cambiar los filtros de búsqueda.</p>
+                    }
                     <a asp-action="Tienda" class="btn btn-primary" style="margin-top: 1rem; display: inline-block;" data-i18n="shop.viewall">Ver todos los productos</a>
                 </div>
             }
