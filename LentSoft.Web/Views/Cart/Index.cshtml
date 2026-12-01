@@ -68,10 +68,10 @@
                                                 }
                                             </div>
                                             <div>
-                                                <a href="/Product/Details/@item.ProductId" style="color: var(--purple-900); font-weight: 700; text-decoration: none; font-family: var(--font-primary); font-size: 0.95rem; line-height: 1.3; display: block;" onmouseover="this.style.color='var(--purple-600)'" onmouseout="this.style.color='var(--purple-900)'" data-i18n-product-name="@item.Product.Nombre">
-                                                    @item.Product.Nombre
+                                                <a href="/Product/Details/@item.ProductId" style="color: var(--purple-900); font-weight: 700; text-decoration: none; font-family: var(--font-primary); font-size: 0.95rem; line-height: 1.3; display: block;" onmouseover="this.style.color='var(--purple-600)'" onmouseout="this.style.color='var(--purple-900)'" data-i18n-product-name="@(item.Product?.Nombre ?? "")">
+                                                    @(item.Product?.Nombre ?? $"Producto #{item.ProductId}")
                                                 </a>
-                                                <span style="color: var(--gray-400); font-size: 0.75rem; text-transform: uppercase; font-weight: 600;"><span data-i18n="cart.brand">Marca:</span> @(item.Product.Marca ?? "LentSoft")</span>
+                                                <span style="color: var(--gray-400); font-size: 0.75rem; text-transform: uppercase; font-weight: 600;"><span data-i18n="cart.brand">Marca:</span> @(item.Product?.Marca ?? "LentSoft")</span>
                                                 @if (item.Product == null || !item.Product.Activo || item.Product.Stock <= 0)
                                                 {
                                                     <div style="margin-top: 0.35rem; font-size: 0.78rem; color: #b91c1c; font-weight: 700;">

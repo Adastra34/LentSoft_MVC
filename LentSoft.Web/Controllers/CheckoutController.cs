@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using LentSoft.Web.Data;
 using LentSoft.Web.Models.Entities;
 using LentSoft.Web.Models.ViewModels;
@@ -17,6 +18,7 @@ public class CheckoutController : Controller
     private readonly IPasarelaPagoService _pasarelaPagoService;
     private readonly ICheckoutService _checkoutService;
 
+    [ActivatorUtilitiesConstructor]
     public CheckoutController(
         ICartService cartService,
         LentSoftDbContext context,
@@ -27,6 +29,15 @@ public class CheckoutController : Controller
         _context = context;
         _pasarelaPagoService = pasarelaPagoService;
         _checkoutService = checkoutService;
+    }
+
+    public CheckoutController(
+        ICartService cartService,
+        LentSoftDbContext context,
+        IPasarelaPagoService pasarelaPagoService,
+        IInventoryService _)
+        : this(cartService, context, pasarelaPagoService, new CheckoutService(context, pasarelaPagoService))
+    {
     }
 
     private int GetCurrentUserId()
