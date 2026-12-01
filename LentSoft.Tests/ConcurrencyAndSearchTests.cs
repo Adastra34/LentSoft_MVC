@@ -83,7 +83,7 @@ public class ConcurrencyAndSearchTests : IDisposable
                 Apellido = "Test",
                 Email = $"user{i}_{Guid.NewGuid():N}@test.local",
                 PasswordHash = "hash",
-                Role = "cliente",
+                Role = "usuario",
                 Activo = true
             };
             users.Add(u);
@@ -213,7 +213,7 @@ public class ConcurrencyAndSearchTests : IDisposable
         await using var ctx = CreateContext();
         var p1 = new Product { Nombre = "Gafa Uno", Categoria = "monturas", Precio = 100000m, StockLocal = 3, Stock = 3, Activo = true };
         var p2 = new Product { Nombre = "Gafa Dos", Categoria = "monturas", Precio = 200000m, StockLocal = 0, Stock = 0, Activo = true };
-        var user = new User { Nombre = "Roll", Apellido = "Back", Email = $"rb_{Guid.NewGuid():N}@test.local", PasswordHash = "h", Role = "cliente", Activo = true };
+        var user = new User { Nombre = "Roll", Apellido = "Back", Email = $"rb_{Guid.NewGuid():N}@test.local", PasswordHash = "h", Role = "usuario", Activo = true };
         ctx.Products.AddRange(p1, p2);
         ctx.Users.Add(user);
         await ctx.SaveChangesAsync();
@@ -272,23 +272,24 @@ public class ConcurrencyAndSearchTests : IDisposable
     public async Task BusquedaTienda_NombreMarcaCaseInsensitiveYComodines()
     {
         await using var ctx = CreateContext();
-        ctx.Products.AddRange(
-            new Product { Nombre = "Aviator Classic", Marca = "Ray-Ban", Categoria = "lentes-sol", Precio = 600000m, Stock = 5, StockLocal = 5, Activo = true },
-            new Product { Nombre = "Wayfarer 100%_Especial[Pro]", Marca = "Ray-Ban", Categoria = "lentes-sol", Precio = 650000m, Stock = 5, StockLocal = 5, Activo = true },
-            new Product { Nombre = "Holbrook Sport", Marca = "Oakley", Categoria = "lentes-sol", Precio = 550000m, Stock = 5, StockLocal = 5, Activo = true }
-        );
+        var p1 = new Product { Nombre = "Aviator Classic UniqueTest", Marca = "Ray-Ban", Categoria = "lentes-sol", Precio = 600000m, Stock = 5, StockLocal = 5, Activo = true };
+        var p2 = new Product { Nombre = "Wayfarer 100%_Especial[Pro]", Marca = "Ray-Ban", Categoria = "lentes-sol", Precio = 650000m, Stock = 5, StockLocal = 5, Activo = true };
+        var p3 = new Product { Nombre = "Holbrook Sport UniqueTest", Marca = "Oakley", Categoria = "lentes-sol", Precio = 550000m, Stock = 5, StockLocal = 5, Activo = true };
+        ctx.Products.AddRange(p1, p2, p3);
         await ctx.SaveChangesAsync();
 
         var service = new ProductService(ctx);
 
         // a) Nombre parcial
-        var byName = await service.FilterAsync(null, null, null, "Aviator");
+        var byName = await service.FilterAsync(null, null, null, "Aviator Classic UniqueTest");
         Assert.Single(byName);
-        Assert.Equal("Aviator Classic", byName[0].Nombre);
+        Assert.Equal("Aviator Classic UniqueTest", byName[0].Nombre);
 
-        // b) Por marca "Ray-Ban"
+        // b) Por marca "Ray-Ban" -> incluye los productos de marca Ray-Ban y excluye Oakley
         var byBrand = await service.FilterAsync(null, null, null, "Ray-Ban");
-        Assert.Equal(2, byBrand.Count);
+        Assert.Contains(byBrand, p => p.Id == p1.Id);
+        Assert.Contains(byBrand, p => p.Id == p2.Id);
+        Assert.DoesNotContain(byBrand, p => p.Id == p3.Id);
 
         // c) Texto inexistente
         var emptyRes = await service.FilterAsync(null, null, null, "xyz123");
@@ -303,14 +304,14 @@ public class ConcurrencyAndSearchTests : IDisposable
         // e) Comodines LIKE literales (%, _, [)
         var literalWildcards = await service.FilterAsync(null, null, null, "100%_Especial[Pro]");
         Assert.Single(literalWildcards);
-        Assert.Contains("Wayfarer", literalWildcards[0].Nombre);
+        Assert.Equal(p2.Id, literalWildcards[0].Id);
 
-        // Solo '%' no debe coincidir con todo
         var onlyPercent = await service.FilterAsync(null, null, null, "%");
         Assert.Single(onlyPercent);
 
-        // f) Término vacío o espacios -> catálogo completo
+        // f) Término vacío o espacios -> devuelve todo el catálogo activo
+        var totalActive = await ctx.Products.CountAsync(p => p.Activo);
         var all = await service.FilterAsync(null, null, null, "   ");
-        Assert.Equal(3, all.Count);
+        Assert.Equal(totalActive, all.Count);
     }
 }

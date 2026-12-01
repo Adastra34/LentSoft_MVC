@@ -97,6 +97,23 @@ public class CheckoutController : Controller
             return View("Index", model);
         }
 
+        // Pre-validación rápida antes de intentar la transacción atómica
+        foreach (var item in cart.CartItems)
+        {
+            if (item.Product == null || !item.Product.HasStock(item.Cantidad))
+            {
+                var nombre = item.Product?.Nombre ?? $"Producto #{item.ProductId}";
+                var disponible = item.Product?.Stock ?? 0;
+                ModelState.AddModelError("", $"No hay stock suficiente de {nombre}. Disponible: {disponible}.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            model.Cart = cart;
+            return View("Index", model);
+        }
+
         var result = await _checkoutService.ConfirmarCompraAsync(userId, new CheckoutConfirmRequest
         {
             NumeroTarjeta = model.NumeroTarjeta,
@@ -128,13 +145,8 @@ public class CheckoutController : Controller
         // Falta de stock u otro error controlado: recargar el carrito actualizado (con el agotado ya ajustado/quitado)
         var updatedCart = await _cartService.GetCartAsync(userId);
         TempData["ErrorMessage"] = result.Message;
-        if (updatedCart == null || !updatedCart.CartItems.Any())
-        {
-            return RedirectToAction("Index", "Cart");
-        }
-
         ModelState.AddModelError("", result.Message);
-        model.Cart = updatedCart;
+        model.Cart = updatedCart ?? cart;
         return View("Index", model);
     }
 

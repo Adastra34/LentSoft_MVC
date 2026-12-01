@@ -121,22 +121,7 @@ public class CheckoutService : ICheckoutService
                 }
             }
 
-            // 2. Vaciar el carrito dentro de la misma transacción (protección atómica contra doble clic / reenvío)
-            var deletedCartItems = await _context.CartItems
-                .Where(ci => ci.CartId == cart.Id)
-                .ExecuteDeleteAsync();
-
-            if (deletedCartItems == 0)
-            {
-                await transaction.RollbackAsync();
-                return new CheckoutConfirmResult
-                {
-                    Status = CheckoutStatus.DuplicateOrConflict,
-                    Message = "Esta compra ya fue procesada anteriormente."
-                };
-            }
-
-            // 3. Procesar pago simulado (si falla, el rollback revierte el descuento de stock)
+            // 2. Procesar pago simulado (si falla, el rollback revierte el descuento de stock)
             var numeroLimpio = LimpiarNumeroTarjeta(request.NumeroTarjeta);
             var dto = new TarjetaPagoDTO
             {
@@ -156,6 +141,21 @@ public class CheckoutService : ICheckoutService
                 {
                     Status = CheckoutStatus.PaymentFailed,
                     Message = resultadoPasarela.Mensaje
+                };
+            }
+
+            // 3. Vaciar el carrito dentro de la misma transacción (protección atómica contra doble clic / reenvío)
+            var deletedCartItems = await _context.CartItems
+                .Where(ci => ci.CartId == cart.Id)
+                .ExecuteDeleteAsync();
+
+            if (deletedCartItems == 0)
+            {
+                await transaction.RollbackAsync();
+                return new CheckoutConfirmResult
+                {
+                    Status = CheckoutStatus.DuplicateOrConflict,
+                    Message = "Esta compra ya fue procesada anteriormente."
                 };
             }
 
