@@ -16,7 +16,7 @@ public class InvoiceService : IInvoiceService
     public InvoiceService()
     {
         _instance = this;
-        // Las facturas inician vacías y se cargan desde el API o al emitir una compra
+        // Las facturas inician vacías y se cargan desde el API
     }
 
     public void AddInvoice(InvoiceDto invoice)
@@ -28,22 +28,13 @@ public class InvoiceService : IInvoiceService
 
     public void SyncInvoices(IEnumerable<InvoiceDto> apiInvoices)
     {
-        if (apiInvoices == null) return;
-
-        bool hasAdded = false;
-        foreach (var inv in apiInvoices)
+        _invoices.Clear();
+        if (apiInvoices != null)
         {
-            if (!_invoices.Any(i => i.NumeroFactura == inv.NumeroFactura || i.Id == inv.Id))
-            {
-                _invoices.Add(inv);
-                hasAdded = true;
-            }
+            _invoices.AddRange(apiInvoices);
         }
 
-        if (hasAdded)
-        {
-            InvoicesChanged?.Invoke(this, EventArgs.Empty);
-        }
+        InvoicesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Clear()
