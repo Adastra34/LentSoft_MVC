@@ -140,10 +140,10 @@ public class CheckoutService : ICheckoutService
             var numeroLimpio = LimpiarNumeroTarjeta(request.NumeroTarjeta);
             var dto = new TarjetaPagoDTO
             {
-                NumeroTarjeta = request.NumeroTarjeta,
-                NombreTitular = request.NombreTarjeta,
-                FechaExpiracion = request.Expiracion,
-                Cvv = request.Cvv,
+                NumeroTarjeta = request.NumeroTarjeta ?? string.Empty,
+                NombreTitular = request.NombreTarjeta ?? string.Empty,
+                FechaExpiracion = request.Expiracion ?? string.Empty,
+                Cvv = request.Cvv ?? string.Empty,
                 Monto = total,
                 Responsable = $"Cliente #{userId} (Checkout Web)"
             };
@@ -179,7 +179,7 @@ public class CheckoutService : ICheckoutService
             {
                 var updatedProduct = await _context.Products.AsNoTracking()
                     .Where(p => p.Id == item.ProductId)
-                    .Select(p => new { p.Stock })
+                    .Select(p => new { p.Stock, p.Nombre })
                     .FirstOrDefaultAsync();
 
                 var stockNuevo = updatedProduct?.Stock ?? 0;
@@ -194,15 +194,15 @@ public class CheckoutService : ICheckoutService
                 _context.InventoryMovements.Add(new InventoryMovement
                 {
                     ProductId = item.ProductId,
-                    TipoMovimiento = InventoryConstants.MovementTypes.Salida,
+                    NombreProducto = updatedProduct?.Nombre ?? item.Product?.Nombre,
+                    Tipo = InventoryConstants.MovementTypes.Salida,
                     Motivo = InventoryConstants.MovementMotives.Venta,
                     Cantidad = item.Cantidad,
-                    StockAnterior = stockNuevo + item.Cantidad,
-                    StockNuevo = stockNuevo,
+                    StockResultante = stockNuevo,
                     Fecha = DateTime.UtcNow,
                     Responsable = "Venta Online (Cliente)",
                     Referencia = "Venta Web",
-                    Notas = "Venta checkout online",
+                    Nota = "Venta checkout online",
                     Ubicacion = InventoryConstants.Ubicaciones.Local
                 });
             }
