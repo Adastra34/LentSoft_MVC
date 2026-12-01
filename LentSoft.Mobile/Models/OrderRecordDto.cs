@@ -1,28 +1,25 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace LentSoft.Mobile.Models;
 
 public class OrderRecordDto
 {
+    private static readonly CultureInfo EsCoCulture = new("es-CO");
+
+    public int Id { get; set; }
     public string OrderNumber { get; set; } = string.Empty;
     public DateTime Date { get; set; } = DateTime.Now;
     public string Status { get; set; } = "En Proceso";
+    public string StatusRaw { get; set; } = string.Empty;
+    public string? DireccionEnvio { get; set; }
+    public string? MetodoPago { get; set; }
     public decimal Total { get; set; }
     public List<CartItemDto> Items { get; set; } = new();
 
-    public string DisplayDate => Date.ToString("dd/MM/yyyy hh:mm tt");
+    public string DisplayDate => (Date.Kind == DateTimeKind.Utc ? Date.ToLocalTime() : Date).ToString("dd/MM/yyyy HH:mm", EsCoCulture);
 
-    public string DisplayTotal
-    {
-        get
-        {
-            var culture = new CultureInfo("es-CO");
-            culture.NumberFormat.CurrencySymbol = "$ ";
-            culture.NumberFormat.CurrencyDecimalDigits = 0;
-            culture.NumberFormat.CurrencyGroupSeparator = ".";
-            return Total.ToString("C0", culture) + " COP";
-        }
-    }
+    public string DisplayTotal => "COP $" + Total.ToString("N2", EsCoCulture);
 
     public int ItemsCount => Items.Sum(i => i.Cantidad);
 
@@ -34,4 +31,84 @@ public class OrderRecordDto
             return string.Join(", ", Items.Select(i => $"{i.Cantidad}x {i.Product?.Nombre}"));
         }
     }
+}
+
+public class OrderApiDto
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("total")]
+    public decimal Total { get; set; }
+
+    [JsonPropertyName("estado")]
+    public string Estado { get; set; } = string.Empty;
+
+    [JsonPropertyName("estadoRaw")]
+    public string EstadoRaw { get; set; } = string.Empty;
+
+    [JsonPropertyName("fechaPedido")]
+    public DateTime FechaPedido { get; set; }
+
+    [JsonPropertyName("fechaEntrega")]
+    public DateTime? FechaEntrega { get; set; }
+
+    [JsonPropertyName("direccionEnvio")]
+    public string? DireccionEnvio { get; set; }
+
+    [JsonPropertyName("metodoPagoSimulado")]
+    public string? MetodoPagoSimulado { get; set; }
+
+    [JsonPropertyName("items")]
+    public List<OrderApiItemDto> Items { get; set; } = new();
+
+    public OrderRecordDto ToRecordDto()
+    {
+        return new OrderRecordDto
+        {
+            Id = Id,
+            OrderNumber = $"#ORD-{Id:D4}",
+            Date = FechaPedido.Kind == DateTimeKind.Utc ? FechaPedido.ToLocalTime() : FechaPedido,
+            Status = string.IsNullOrWhiteSpace(Estado) ? "Pendiente" : Estado,
+            StatusRaw = EstadoRaw,
+            DireccionEnvio = DireccionEnvio,
+            MetodoPago = MetodoPagoSimulado,
+            Total = Total,
+            Items = Items.Select(i => new CartItemDto
+            {
+                Cantidad = i.Cantidad,
+                Product = new ProductDto
+                {
+                    Id = i.ProductId,
+                    Nombre = i.ProductoNombre,
+                    ImagenUrl = i.ProductoImagen,
+                    Precio = i.PrecioUnitario
+                }
+            }).ToList()
+        };
+    }
+}
+
+public class OrderApiItemDto
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("productId")]
+    public int ProductId { get; set; }
+
+    [JsonPropertyName("productoNombre")]
+    public string ProductoNombre { get; set; } = string.Empty;
+
+    [JsonPropertyName("productoImagen")]
+    public string? ProductoImagen { get; set; }
+
+    [JsonPropertyName("cantidad")]
+    public int Cantidad { get; set; }
+
+    [JsonPropertyName("precioUnitario")]
+    public decimal PrecioUnitario { get; set; }
+
+    [JsonPropertyName("subtotal")]
+    public decimal Subtotal { get; set; }
 }

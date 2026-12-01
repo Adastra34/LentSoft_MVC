@@ -803,9 +803,59 @@
                             <Label Grid.Column="1" Text="{Binding CartTotalDisplay}" FontSize="16" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}" VerticalOptions="Center"/>
                         </Grid>
 
+                        <!-- Checkout Error / Connection Banner with Retry -->
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource CoralLight}, Dark=#3D1B1B}"
+                                Stroke="{StaticResource Coral}"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="12,10"
+                                IsVisible="{Binding HasCheckoutError}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding [Tienda_CheckoutErrorTitle], Source={x:Static services:LocalizationService.Instance}}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           TextColor="{StaticResource Coral}"/>
+                                    <Label Text="{Binding CheckoutErrorMessage}"
+                                           FontSize="11"
+                                           TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"
+                                           LineBreakMode="WordWrap"/>
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1"
+                                        Text="{Binding [Retry], Source={x:Static services:LocalizationService.Instance}}"
+                                        Command="{Binding ConfirmPaymentCommand}"
+                                        IsVisible="{Binding IsCheckoutConnectionError}"
+                                        IsEnabled="{Binding IsNotBusy}"
+                                        BackgroundColor="{StaticResource Coral}"
+                                        TextColor="White"
+                                        FontAttributes="Bold"
+                                        FontSize="11"
+                                        CornerRadius="8"
+                                        HeightRequest="34"
+                                        Padding="10,0"
+                                        VerticalOptions="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Loading indicator during payment -->
+                        <HorizontalStackLayout Spacing="8"
+                                               HorizontalOptions="Center"
+                                               IsVisible="{Binding IsBusy}">
+                            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                               Color="{StaticResource Purple}"
+                                               WidthRequest="20"
+                                               HeightRequest="20"/>
+                            <Label Text="{Binding [Tienda_CheckoutProcessing], Source={x:Static services:LocalizationService.Instance}}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource Purple}"
+                                   VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
                         <!-- Primary Payment Button -->
                         <Button Text="{Binding ConfirmPaymentText}"
                                 Command="{Binding ConfirmPaymentCommand}"
+                                IsEnabled="{Binding IsNotBusy}"
                                 BackgroundColor="{StaticResource Purple}"
                                 TextColor="White"
                                 FontAttributes="Bold"

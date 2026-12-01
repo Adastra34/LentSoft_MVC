@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using LentSoft.Mobile.Models;
 using LentSoft.Mobile.Services;
 
 namespace LentSoft.Mobile.ViewModels;
+
+public sealed record AppointmentsChangedMessage;
 
 public partial class CitasViewModel : ObservableObject
 {
@@ -45,6 +48,14 @@ public partial class CitasViewModel : ObservableObject
     {
         _apiService = apiService;
         _locService = locService;
+
+        WeakReferenceMessenger.Default.Register<AppointmentsChangedMessage>(this, (r, m) =>
+        {
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                await LoadAppointmentsAsync();
+            });
+        });
     }
 
     [RelayCommand]
@@ -57,6 +68,9 @@ public partial class CitasViewModel : ObservableObject
             IsBusy = true;
             ErrorMessage = null;
             HasError = false;
+            ProximaCita = null;
+            HasProximaCita = false;
+            HasHistorial = false;
             Historial.Clear();
 
             var response = await _apiService.GetAppointmentsAsync();
