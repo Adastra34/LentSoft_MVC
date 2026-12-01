@@ -28,7 +28,7 @@ public class ProductControllerTests
         public Task<List<Product>> GetGafasAsync() => Task.FromResult(Products.FindAll(p => p.Activo));
         public Task<List<Product>> GetFeaturedAsync() => Task.FromResult(new List<Product>());
         public Task<List<Product>> GetBestSellersAsync(int count = 3) => Task.FromResult(new List<Product>());
-        public Task<List<Product>> FilterAsync(string? categoria, string? marca, string? rangoPrecio) => Task.FromResult(Products);
+        public Task<List<Product>> FilterAsync(string? categoria, string? marca, string? rangoPrecio, string? search = null) => Task.FromResult(Products);
         public Task<List<string>> GetCategoriasAsync() => Task.FromResult(new List<string>());
         public Task<List<string>> GetMarcasAsync() => Task.FromResult(new List<string>());
         public Task<string> GenerateNextSkuAsync() => Task.FromResult("1010");

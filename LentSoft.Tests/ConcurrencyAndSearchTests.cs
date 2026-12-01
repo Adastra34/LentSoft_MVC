@@ -46,16 +46,12 @@ public class ConcurrencyAndSearchTests : IDisposable
 
     private sealed class FakePasarelaPagoService : IPasarelaPagoService
     {
-        public Task<ResultadoPagoDTO> ProcesarPagoTarjetaAsync(TarjetaPagoDTO dto) =>
-            Task.FromResult(new ResultadoPagoDTO
+        public Task<ResultadoTransaccionDTO> ProcesarPagoTarjetaAsync(TarjetaPagoDTO dto) =>
+            Task.FromResult(new ResultadoTransaccionDTO
             {
                 Exitoso = true,
-                Mensaje = "Pago aprobado en simulación",
-                CodigoAutorizacion = "AUTH-TEST"
+                Mensaje = "Pago aprobado en simulación"
             });
-
-        public Task<ResultadoPagoDTO> ProcesarPagoMixtoAsync(TarjetaPagoDTO dto, decimal montoEfectivo) =>
-            ProcesarPagoTarjetaAsync(dto);
 
         public string DetectarMarcaTarjeta(string numeroTarjeta) => "Visa";
         public bool ValidarAlgoritmoLuhn(string numeroTarjeta) => true;
