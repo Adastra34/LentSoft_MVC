@@ -135,7 +135,7 @@
                     <Button Text="{Binding [Register_AlreadyHaveAccount], Source={x:Static services:LocalizationService.Instance}}"
                             Command="{Binding BackToLoginCommand}"
                             BackgroundColor="Transparent"
-                            TextColor="{StaticResource Purple}"
+                            TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"
                             FontSize="13"
                             HorizontalOptions="Center"/>
 

@@ -129,7 +129,7 @@
                     <Button Text="{Binding [Login_ForgotPass], Source={x:Static services:LocalizationService.Instance}}"
                             Command="{Binding ForgotPasswordCommand}"
                             BackgroundColor="Transparent"
-                            TextColor="{StaticResource Purple}"
+                            TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"
                             FontSize="13"
                             HorizontalOptions="End"
                             Padding="0"
@@ -155,7 +155,7 @@
                         <Button Text="{Binding [Login_CreateAccount], Source={x:Static services:LocalizationService.Instance}}"
                                 Command="{Binding GoToRegisterCommand}"
                                 BackgroundColor="Transparent"
-                                TextColor="{StaticResource Purple}"
+                                TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"
                                 FontAttributes="Bold"
                                 FontSize="14"
                                 Padding="0"/>
