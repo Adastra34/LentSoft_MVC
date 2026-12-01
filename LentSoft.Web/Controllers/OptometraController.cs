@@ -51,7 +51,8 @@ public class OptometraController : Controller
 
         var now = DateTime.UtcNow;
         var inicioMes = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var hoy = now.Date;
+        var ahoraColombia = Appointment.ObtenerHoraActualColombia();
+        var hoy = ahoraColombia.Date;
 
         var citas = await _context.Appointments
             .AsNoTracking()
@@ -92,7 +93,7 @@ public class OptometraController : Controller
             .ToListAsync();
 
         var proximaCitaObj = citas
-            .Where(c => c.FechaHora >= now && !c.Estado.Equals("cancelada", StringComparison.OrdinalIgnoreCase) && !c.Estado.Equals("completada", StringComparison.OrdinalIgnoreCase))
+            .Where(c => c.FechaHora >= ahoraColombia && !c.Estado.Equals("cancelada", StringComparison.OrdinalIgnoreCase) && !c.Estado.Equals("completada", StringComparison.OrdinalIgnoreCase))
             .OrderBy(c => c.FechaHora)
             .FirstOrDefault() ?? citas
             .Where(c => !c.Estado.Equals("cancelada", StringComparison.OrdinalIgnoreCase) && !c.Estado.Equals("completada", StringComparison.OrdinalIgnoreCase))
@@ -100,7 +101,7 @@ public class OptometraController : Controller
             .FirstOrDefault();
 
         string proximaCitaStr = proximaCitaObj != null
-            ? proximaCitaObj.FechaHora.ToLocalTime().ToString("dd MMM", new System.Globalization.CultureInfo("es-ES"))
+            ? proximaCitaObj.FechaHora.ToString("dd MMM", new System.Globalization.CultureInfo("es-ES"))
             : "Sin citas";
 
         List<Product> productosDisponibles = new();
@@ -1042,13 +1043,6 @@ public class OptometraController : Controller
             return RedirectToAction("Index", new { section = "citas" });
         }
 
-        // 1. Validar horario laboral
-        if (!Appointment.EsHorarioLaboral(model.FechaHora))
-        {
-            TempData["ErrorMessage"] = "Las citas solo pueden agendarse de lunes a sábado, entre 8:00 a.m. y 6:00 p.m.";
-            return RedirectToAction("Index", new { section = "citas" });
-        }
-
         try
         {
             var appointment = await _context.Appointments.FindAsync(model.Id);
@@ -1058,7 +1052,17 @@ public class OptometraController : Controller
                 return RedirectToAction("Index", new { section = "citas" });
             }
 
-            // Validar fecha futura salvo que la cita ya esté en el pasado y no se cambie su fecha
+            var nuevoEstadoNormalizado = model.Estado.Trim().ToLower();
+            bool yaEstabaCompletada = appointment.Estado.Equals("completada", StringComparison.OrdinalIgnoreCase);
+
+            // No permitir cambiar el estado de una cita ya completada
+            if (yaEstabaCompletada && nuevoEstadoNormalizado != "completada")
+            {
+                TempData["ErrorMessage"] = "No se puede cambiar el estado de una cita completada.";
+                return RedirectToAction("Index", new { section = "citas" });
+            }
+
+            // Validar fecha futura y horario laboral salvo que la cita ya esté en el pasado (o completada) y no se cambie su fecha
             var ahoraColombia = Appointment.ObtenerHoraActualColombia();
             var existingFechaCol = appointment.FechaHora.Kind == DateTimeKind.Utc
                 ? TimeZoneInfo.ConvertTimeFromUtc(appointment.FechaHora, Appointment.ObtenerZonaHorariaColombia())
@@ -1067,21 +1071,31 @@ public class OptometraController : Controller
                 ? TimeZoneInfo.ConvertTimeFromUtc(model.FechaHora, Appointment.ObtenerZonaHorariaColombia())
                 : model.FechaHora;
 
-            bool modelEsPasada = modelFechaCol <= ahoraColombia;
-            if (modelEsPasada)
+            bool fechaNoCambio = appointment.FechaHora == model.FechaHora;
+
+            if (!(yaEstabaCompletada && fechaNoCambio))
             {
-                bool yaEstabaEnElPasado = existingFechaCol <= ahoraColombia;
-                bool fechaNoCambio = existingFechaCol == modelFechaCol;
-                if (!(yaEstabaEnElPasado && fechaNoCambio))
+                bool modelEsPasada = modelFechaCol <= ahoraColombia;
+                if (modelEsPasada)
                 {
-                    TempData["ErrorMessage"] = "La fecha y hora de la cita debe ser futura.";
+                    bool yaEstabaEnElPasado = existingFechaCol <= ahoraColombia;
+                    if (!(yaEstabaEnElPasado && fechaNoCambio))
+                    {
+                        TempData["ErrorMessage"] = "La fecha y hora de la cita debe ser futura.";
+                        return RedirectToAction("Index", new { section = "citas" });
+                    }
+                }
+
+                if (!Appointment.EsHorarioLaboral(model.FechaHora))
+                {
+                    TempData["ErrorMessage"] = "Las citas solo pueden agendarse de lunes a sábado, entre 8:00 a.m. y 6:00 p.m.";
                     return RedirectToAction("Index", new { section = "citas" });
                 }
             }
 
             // 2. Validar disponibilidad del optómetra
             var optId = appointment.OptometraId ?? int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            if (!await Appointment.HayDisponibilidad(_context, optId, model.FechaHora, appointment.Id))
+            if (!(yaEstabaCompletada && fechaNoCambio) && !await Appointment.HayDisponibilidad(_context, optId, model.FechaHora, appointment.Id))
             {
                 TempData["ErrorMessage"] = "El optómetra ya tiene una cita agendada en ese horario. Por favor elige otro horario.";
                 return RedirectToAction("Index", new { section = "citas" });
@@ -1091,7 +1105,7 @@ public class OptometraController : Controller
             appointment.Servicio = model.Servicio.Trim();
             appointment.FechaHora = DateTime.SpecifyKind(model.FechaHora, DateTimeKind.Utc);
             appointment.Notas = model.Notas?.Trim();
-            appointment.Estado = model.Estado.Trim().ToLower();
+            appointment.Estado = nuevoEstadoNormalizado;
             appointment.OptometraId = optId;
 
             await _context.SaveChangesAsync();
