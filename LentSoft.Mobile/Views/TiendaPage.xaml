@@ -430,9 +430,16 @@
                                    FontSize="13"
                                    FontAttributes="Bold"
                                    TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
-                            <Label Text="{Binding ReviewCount, StringFormat='({0} reseñas)'}"
-                                   FontSize="12"
-                                   TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
+                            <Label FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="("/>
+                                        <Span Text="{Binding ReviewCount}"/>
+                                        <Span Text="{Binding [Tienda_ReviewsSuffix], Source={x:Static services:LocalizationService.Instance}}"/>
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
                         </HorizontalStackLayout>
 
                         <!-- Price Section -->
@@ -446,19 +453,31 @@
                                            FontSize="20"
                                            FontAttributes="Bold"
                                            TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
-                                    <Label Text="{Binding DisplayRegularPrice, StringFormat='Antes: {0}'}"
-                                           FontSize="12"
+                                    <Label FontSize="12"
                                            TextDecorations="Strikethrough"
                                            TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
-                                           IsVisible="{Binding HasDiscount}"/>
+                                           IsVisible="{Binding HasDiscount}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding [Tienda_BeforePrefix], Source={x:Static services:LocalizationService.Instance}}" TextDecorations="Strikethrough"/>
+                                                <Span Text="{Binding DisplayRegularPrice}" TextDecorations="Strikethrough"/>
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
                                 </VerticalStackLayout>
 
                                 <Label Grid.Column="1"
-                                       Text="{Binding Stock, StringFormat='{0} en stock'}"
                                        FontSize="12"
                                        FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light=#059669, Dark=#34D399}"
-                                       VerticalOptions="Center"/>
+                                       VerticalOptions="Center">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding Stock}"/>
+                                            <Span Text="{Binding [Tienda_InStockSuffix], Source={x:Static services:LocalizationService.Instance}}"/>
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
                             </Grid>
                         </Border>
 
@@ -614,7 +633,14 @@
                                         <!-- Item Info & Quantity Selector -->
                                         <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center" HorizontalOptions="FillAndExpand">
                                             <Label Text="{Binding Product.DisplayNombre}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" LineBreakMode="TailTruncation" MaxLines="2"/>
-                                            <Label Text="{Binding Product.Marca, StringFormat='MARCA: {0}'}" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}" LineBreakMode="TailTruncation"/>
+                                            <Label FontSize="10" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}" LineBreakMode="TailTruncation">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding [Tienda_BrandPrefix], Source={x:Static services:LocalizationService.Instance}}"/>
+                                                        <Span Text="{Binding Product.Marca}"/>
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
                                             <Label Text="{Binding DisplaySubtotal}" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
                                         </VerticalStackLayout>
 
@@ -670,7 +696,14 @@
 
                                 <Grid ColumnDefinitions="*,Auto">
                                     <Label Grid.Column="0" Text="{Binding [Products], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
-                                    <Label Grid.Column="1" Text="{Binding CartItemCount, StringFormat='{0} unidades'}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                    <Label Grid.Column="1" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding CartItemCount}"/>
+                                                <Span Text="{Binding [Tienda_UnitsSuffix], Source={x:Static services:LocalizationService.Instance}}"/>
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
                                 </Grid>
 
                                 <Grid ColumnDefinitions="*,Auto">

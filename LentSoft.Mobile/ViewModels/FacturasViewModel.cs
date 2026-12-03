@@ -83,6 +83,21 @@ public partial class FacturasViewModel : ObservableObject
         MainThread.BeginInvokeOnMainThread(() =>
         {
             OnPropertyChanged(nameof(DownloadPdfButtonText));
+
+            if (Invoices.Count > 0)
+            {
+                var currentInvoices = Invoices.ToList();
+                Invoices.Clear();
+                foreach (var inv in currentInvoices)
+                {
+                    Invoices.Add(inv);
+                }
+            }
+
+            if (SelectedInvoice != null)
+            {
+                OnPropertyChanged(nameof(SelectedInvoice));
+            }
         });
     }
 

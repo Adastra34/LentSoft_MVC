@@ -126,7 +126,7 @@
                                         BackgroundColor="{Binding ProximaCita.BadgeBackgroundColor}"
                                         Padding="10,4"
                                         IsVisible="{Binding HasProximaCita}">
-                                    <Label Text="{Binding ProximaCita.Estado}"
+                                    <Label Text="{Binding ProximaCita.EstadoDisplay}"
                                            TextColor="{Binding ProximaCita.BadgeTextColor}"
                                            FontSize="11"
                                            FontAttributes="Bold"/>
@@ -139,10 +139,10 @@
                                        FontSize="17"
                                        FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
-                                <Label Text="{Binding ProximaCita.DisplayFechaHora}"
+                                <Label Text="{Binding ProximaCita.DisplayFechaHoraLocalized}"
                                        FontSize="13"
                                        TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
-                                <Label Text="{Binding ProximaCita.OptometraNombre}"
+                                <Label Text="{Binding ProximaCita.OptometraDisplay}"
                                        FontSize="13"
                                        FontAttributes="Bold"
                                        TextColor="{StaticResource Purple}"/>
@@ -180,7 +180,7 @@
                                         BackgroundColor="{Binding UltimaFactura.BadgeBackgroundColor}"
                                         Padding="10,4"
                                         IsVisible="{Binding HasUltimaFactura}">
-                                    <Label Text="{Binding UltimaFactura.Estado}"
+                                    <Label Text="{Binding UltimaFactura.EstadoDisplay}"
                                            TextColor="{Binding UltimaFactura.BadgeTextColor}"
                                            FontSize="11"
                                            FontAttributes="Bold"/>

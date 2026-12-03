@@ -152,7 +152,33 @@ public class InvoiceDto
     public string DisplayRangoDian => !string.IsNullOrWhiteSpace(RangoAutorizadoDesde) && !string.IsNullOrWhiteSpace(RangoAutorizadoHasta)
         ? $"{RangoAutorizadoDesde} a {RangoAutorizadoHasta}"
         : "—";
-    public string DisplayCufe => string.IsNullOrWhiteSpace(Cufe) ? "Pendiente de cálculo" : Cufe!;
+    public string DisplayCufe => string.IsNullOrWhiteSpace(Cufe)
+        ? Services.LocalizationService.Instance.GetString("Invoice_PendingCufe")
+        : Cufe!;
+
+    public string DisplayRangoDianLocalized => !string.IsNullOrWhiteSpace(RangoAutorizadoDesde) && !string.IsNullOrWhiteSpace(RangoAutorizadoHasta)
+        ? $"{RangoAutorizadoDesde}{Services.LocalizationService.Instance.GetString("Invoice_RangeConnector")}{RangoAutorizadoHasta}"
+        : "—";
+
+    public string EstadoDisplay
+    {
+        get
+        {
+            var loc = Services.LocalizationService.Instance;
+            return (EstadoRaw ?? string.Empty).Trim().ToLowerInvariant() switch
+            {
+                "pendiente" => loc.GetString("Status_Invoice_Pending"),
+                "parcial" => loc.GetString("Status_Invoice_Partial"),
+                "pagada" => loc.GetString("Status_Invoice_Paid"),
+                "cancelada" => loc.GetString("Status_Invoice_Canceled"),
+                "anulada" => loc.GetString("Status_Invoice_Voided"),
+                "" => string.IsNullOrWhiteSpace(Estado) || Estado.Equals("Pendiente", StringComparison.OrdinalIgnoreCase)
+                    ? loc.GetString("Status_Default_Pending")
+                    : Estado,
+                _ => !string.IsNullOrWhiteSpace(Estado) ? Estado : EstadoRaw!
+            };
+        }
+    }
 }
 
 public class InvoiceItemDto

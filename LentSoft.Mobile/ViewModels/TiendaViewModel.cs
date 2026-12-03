@@ -103,14 +103,7 @@ public partial class TiendaViewModel : ObservableObject
     [ObservableProperty]
     private string _chatInputText = string.Empty;
 
-    public ObservableCollection<ChatMessageDto> ChatMessages { get; } = new()
-    {
-        new ChatMessageDto
-        {
-            Sender = "Bot",
-            Message = "¡Hola! Soy Morgana, tu asistente experta en salud visual de LentSoft AI. ¿En qué te puedo ayudar hoy?"
-        }
-    };
+    public ObservableCollection<ChatMessageDto> ChatMessages { get; } = new();
 
     // Dynamic Localized UI String Properties
     [ObservableProperty] private string _shopTitle = "Tienda Óptica";
@@ -173,6 +166,13 @@ public partial class TiendaViewModel : ObservableObject
         _cartService.CartChanged += OnCartChanged;
         _locService.LanguageChanged += OnLanguageChanged;
         _favService.FavoritesChanged += OnFavoritesChanged;
+
+        ChatMessages.Add(new ChatMessageDto
+        {
+            Sender = "Bot",
+            Message = _locService.GetString("Chat_Greeting")
+        });
+        ToastMessage = _locService.GetString("AddedToCart");
 
         RefreshCartState();
         RefreshLanguageDisplay();
@@ -238,6 +238,21 @@ public partial class TiendaViewModel : ObservableObject
             foreach (var p in currentList)
             {
                 Products.Add(p);
+            }
+        }
+
+        if (ChatMessages.Count == 1 && ChatMessages[0].IsBot)
+        {
+            ChatMessages[0].Message = _locService.GetString("Chat_Greeting");
+        }
+
+        if (ChatMessages.Count > 0)
+        {
+            var currentMessages = ChatMessages.ToList();
+            ChatMessages.Clear();
+            foreach (var msg in currentMessages)
+            {
+                ChatMessages.Add(msg);
             }
         }
     }

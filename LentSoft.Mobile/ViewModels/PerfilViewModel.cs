@@ -143,8 +143,28 @@ public partial class PerfilViewModel : ObservableObject
         NotificationsText = _locService.GetString("Notifications");
         LogoutText = _locService.GetString("Logout");
 
+        if (User == null)
+        {
+            NombreCompleto = _locService.GetString("Perfil_DefaultUserName");
+        }
+
         UpdateThemeDisplay();
         RefreshFavorites();
+
+        if (Orders.Count > 0)
+        {
+            var currentOrders = Orders.ToList();
+            Orders.Clear();
+            foreach (var o in currentOrders)
+            {
+                Orders.Add(o);
+            }
+        }
+
+        if (Formula != null)
+        {
+            OnPropertyChanged(nameof(Formula));
+        }
     }
 
     private void UpdateThemeDisplay()
