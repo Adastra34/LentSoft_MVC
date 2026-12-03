@@ -105,7 +105,7 @@
                                             StrokeThickness="0"
                                             BackgroundColor="{Binding ProximaCita.BadgeBackgroundColor}"
                                             Padding="10,4">
-                                        <Label Text="{Binding ProximaCita.Estado}"
+                                        <Label Text="{Binding ProximaCita.EstadoDisplay}"
                                                TextColor="{Binding ProximaCita.BadgeTextColor}"
                                                FontSize="11"
                                                FontAttributes="Bold"/>
@@ -115,7 +115,7 @@
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                     <Image Grid.Column="0" Source="icon_calendar_purple.svg" WidthRequest="18" HeightRequest="18" VerticalOptions="Center"/>
                                     <Label Grid.Column="1"
-                                           Text="{Binding ProximaCita.DisplayFechaHora}"
+                                           Text="{Binding ProximaCita.DisplayFechaHoraLocalized}"
                                            FontSize="13"
                                            TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"
                                            VerticalOptions="Center"/>
@@ -124,7 +124,7 @@
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                     <Image Grid.Column="0" Source="icon_stethoscope_purple.svg" WidthRequest="18" HeightRequest="18" VerticalOptions="Center"/>
                                     <Label Grid.Column="1"
-                                           Text="{Binding ProximaCita.OptometraNombre}"
+                                           Text="{Binding ProximaCita.OptometraDisplay}"
                                            FontSize="13"
                                            FontAttributes="Bold"
                                            TextColor="{StaticResource Purple}"
@@ -217,10 +217,10 @@
                                                        FontSize="14"
                                                        FontAttributes="Bold"
                                                        TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark={StaticResource DarkInkText}}"/>
-                                                <Label Text="{Binding DisplayFechaCorta}"
+                                                <Label Text="{Binding DisplayFechaCortaLocalized}"
                                                        FontSize="12"
                                                        TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
-                                                <Label Text="{Binding OptometraNombre}"
+                                                <Label Text="{Binding OptometraDisplay}"
                                                        FontSize="11"
                                                        TextColor="{StaticResource Purple}"/>
                                             </VerticalStackLayout>
@@ -232,7 +232,7 @@
                                                     BackgroundColor="{Binding BadgeBackgroundColor}"
                                                     Padding="10,4"
                                                     VerticalOptions="Center">
-                                                <Label Text="{Binding Estado}"
+                                                <Label Text="{Binding EstadoDisplay}"
                                                        TextColor="{Binding BadgeTextColor}"
                                                        FontSize="11"
                                                        FontAttributes="Bold"/>

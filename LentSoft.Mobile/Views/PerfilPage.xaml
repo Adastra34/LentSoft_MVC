@@ -394,11 +394,18 @@
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <Label Grid.Column="0" Text="{Binding OrderNumber}" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
                                                 <Border Grid.Column="1" BackgroundColor="#DEF7EC" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="6,2">
-                                                    <Label Text="{Binding Status}" FontSize="10" FontAttributes="Bold" TextColor="#03543F"/>
+                                                    <Label Text="{Binding StatusDisplay}" FontSize="10" FontAttributes="Bold" TextColor="#03543F"/>
                                                 </Border>
                                             </Grid>
 
-                                            <Label Text="{Binding DisplayDate, StringFormat='Fecha: {0}'}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
+                                            <Label FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding [Order_Label_Date], Source={x:Static services:LocalizationService.Instance}}"/>
+                                                        <Span Text="{Binding DisplayDate}"/>
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
 
                                             <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}" Margin="0,2"/>
 
@@ -511,13 +518,25 @@
                             <!-- Header info con Badge de Vigencia -->
                             <Grid ColumnDefinitions="*,Auto">
                                 <VerticalStackLayout Grid.Column="0" Spacing="2">
-                                    <Label Text="{Binding NombreCompleto, StringFormat='Paciente: {0}'}"
-                                           FontSize="13"
+                                    <Label FontSize="13"
                                            FontAttributes="Bold"
-                                           TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
-                                    <Label Text="{Binding Formula.DisplayFechaEmision, StringFormat='Fecha de emisión: {0}'}"
-                                           FontSize="11"
-                                           TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
+                                           TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding [Formula_Label_Patient], Source={x:Static services:LocalizationService.Instance}}"/>
+                                                <Span Text="{Binding NombreCompleto}"/>
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Label FontSize="11"
+                                           TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding [Formula_Label_IssueDate], Source={x:Static services:LocalizationService.Instance}}"/>
+                                                <Span Text="{Binding Formula.DisplayFechaEmision}"/>
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
                                 </VerticalStackLayout>
 
                                 <Border Grid.Column="1"
@@ -526,7 +545,7 @@
                                         StrokeShape="RoundRectangle 8"
                                         Padding="8,3"
                                         VerticalOptions="Start">
-                                    <Label Text="{Binding Formula.VigenciaBadgeText}"
+                                    <Label Text="{Binding Formula.VigenciaBadgeDisplay}"
                                            FontSize="10"
                                            FontAttributes="Bold"
                                            TextColor="{Binding Formula.BadgeTextColor}"/>
@@ -562,36 +581,66 @@
                             <!-- Adición y Agudeza Visual si aplica -->
                             <Grid ColumnDefinitions="*,*" RowSpacing="4" ColumnSpacing="8" IsVisible="{Binding Formula.TieneAdicion}">
                                 <Label Grid.Column="0"
-                                       Text="{Binding Formula.DisplayAdicionOD, StringFormat='Adición OD: {0}'}"
                                        FontSize="11"
-                                       TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                       TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding [Formula_Label_AddOD], Source={x:Static services:LocalizationService.Instance}}"/>
+                                            <Span Text="{Binding Formula.DisplayAdicionOD}"/>
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
                                 <Label Grid.Column="1"
-                                       Text="{Binding Formula.DisplayAdicionOI, StringFormat='Adición OI: {0}'}"
                                        FontSize="11"
-                                       TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                                       TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding [Formula_Label_AddOI], Source={x:Static services:LocalizationService.Instance}}"/>
+                                            <Span Text="{Binding Formula.DisplayAdicionOI}"/>
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
                             </Grid>
 
                             <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource Line}, Dark={StaticResource DarkLineColor}}"/>
 
                             <!-- Doctor, Vigencia y Observaciones -->
-                            <Label Text="{Binding Formula.DoctorDisplay}"
+                            <Label Text="{Binding Formula.DoctorDisplayLocalized}"
                                    FontSize="11"
                                    FontAttributes="Bold"
                                    TextColor="{AppThemeBinding Light={StaticResource Purple}, Dark=#A78BFA}"/>
 
-                            <Label Text="{Binding Formula.DisplayFechaVencimiento, StringFormat='Vencimiento: {0}'}"
-                                   FontSize="11"
-                                   TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"/>
+                            <Label FontSize="11"
+                                   TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding [Formula_Label_Expiry], Source={x:Static services:LocalizationService.Instance}}"/>
+                                        <Span Text="{Binding Formula.DisplayFechaVencimiento}"/>
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
 
-                            <Label Text="{Binding Formula.TipoLenteDisplay, StringFormat='Tipo de lente: {0}'}"
-                                   FontSize="11"
-                                   TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"/>
+                            <Label FontSize="11"
+                                   TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding [Formula_Label_LensType], Source={x:Static services:LocalizationService.Instance}}"/>
+                                        <Span Text="{Binding Formula.TipoLenteDisplayLocalized}"/>
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
 
-                            <Label Text="{Binding Formula.Observaciones, StringFormat='Observaciones: {0}'}"
-                                   FontSize="11"
+                            <Label FontSize="11"
                                    TextColor="{AppThemeBinding Light={StaticResource Muted}, Dark={StaticResource DarkMutedText}}"
                                    IsVisible="{Binding Formula.TieneObservaciones}"
-                                   LineBreakMode="WordWrap"/>
+                                   LineBreakMode="WordWrap">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding [Formula_Label_Observations], Source={x:Static services:LocalizationService.Instance}}"/>
+                                        <Span Text="{Binding Formula.Observaciones}"/>
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
                         </VerticalStackLayout>
                     </Border>
 

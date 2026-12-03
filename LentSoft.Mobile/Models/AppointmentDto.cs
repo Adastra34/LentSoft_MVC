@@ -51,6 +51,54 @@ public class AppointmentDto
             return dt.ToString("dd MMM yyyy, hh:mm tt", new CultureInfo("es-CO"));
         }
     }
+
+    public string EstadoDisplay
+    {
+        get
+        {
+            var loc = Services.LocalizationService.Instance;
+            return (EstadoRaw ?? string.Empty).Trim().ToLowerInvariant() switch
+            {
+                "pendiente" => loc.GetString("Status_Appointment_Pending"),
+                "confirmada" => loc.GetString("Status_Appointment_Confirmed"),
+                "completada" => loc.GetString("Status_Appointment_Completed"),
+                "cancelada" => loc.GetString("Status_Appointment_Canceled"),
+                "" => string.IsNullOrWhiteSpace(Estado) || Estado.Equals("Pendiente", StringComparison.OrdinalIgnoreCase)
+                    ? loc.GetString("Status_Default_Pending")
+                    : Estado,
+                _ => !string.IsNullOrWhiteSpace(Estado) ? Estado : EstadoRaw!
+            };
+        }
+    }
+
+    public string OptometraDisplay =>
+        string.IsNullOrWhiteSpace(OptometraNombre) || OptometraNombre.Equals("Optómetra de turno", StringComparison.OrdinalIgnoreCase)
+            ? Services.LocalizationService.Instance.GetString("Appointment_DefaultOptometrist")
+            : OptometraNombre;
+
+    public string DisplayFechaHoraLocalized
+    {
+        get
+        {
+            var dt = FechaHora.Kind == DateTimeKind.Utc ? FechaHora.ToLocalTime() : FechaHora;
+            var culture = Services.LocalizationService.Instance.CurrentLanguage == "EN"
+                ? new CultureInfo("en-US")
+                : new CultureInfo("es-CO");
+            return dt.ToString("dddd, dd MMMM yyyy - hh:mm tt", culture);
+        }
+    }
+
+    public string DisplayFechaCortaLocalized
+    {
+        get
+        {
+            var dt = FechaHora.Kind == DateTimeKind.Utc ? FechaHora.ToLocalTime() : FechaHora;
+            var culture = Services.LocalizationService.Instance.CurrentLanguage == "EN"
+                ? new CultureInfo("en-US")
+                : new CultureInfo("es-CO");
+            return dt.ToString("dd MMM yyyy, hh:mm tt", culture);
+        }
+    }
 }
 
 public class AppointmentsResponseDto

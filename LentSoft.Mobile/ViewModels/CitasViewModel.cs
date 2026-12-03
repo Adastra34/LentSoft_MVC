@@ -49,12 +49,35 @@ public partial class CitasViewModel : ObservableObject
         _apiService = apiService;
         _locService = locService;
 
+        _locService.LanguageChanged += OnLanguageChanged;
+
         WeakReferenceMessenger.Default.Register<AppointmentsChangedMessage>(this, (r, m) =>
         {
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 await LoadAppointmentsAsync();
             });
+        });
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (ProximaCita != null)
+            {
+                OnPropertyChanged(nameof(ProximaCita));
+            }
+
+            if (Historial.Count > 0)
+            {
+                var current = Historial.ToList();
+                Historial.Clear();
+                foreach (var item in current)
+                {
+                    Historial.Add(item);
+                }
+            }
         });
     }
 
@@ -154,9 +177,10 @@ public partial class CitasViewModel : ObservableObject
             return;
         }
 
-        string confirmMsg = _locService.CurrentLanguage == "EN"
-            ? $"Are you sure you want to cancel your \"{appointment.Servicio}\" appointment scheduled for {appointment.DisplayFechaCorta}?"
-            : $"¿Estás seguro de que deseas cancelar tu cita de \"{appointment.Servicio}\" programada para el {appointment.DisplayFechaCorta}?";
+        string confirmMsg = string.Format(
+            _locService.GetString("Citas_ConfirmCancelFormat"),
+            appointment.Servicio,
+            appointment.DisplayFechaCortaLocalized);
 
         bool confirm = await Shell.Current.DisplayAlert(
             _locService.GetString("Citas_Cancelar"),
@@ -199,7 +223,7 @@ public partial class CitasViewModel : ObservableObject
         if (appointment.CanManage)
         {
             string action = await Shell.Current.DisplayActionSheet(
-                $"{appointment.Servicio} ({appointment.Estado})",
+                $"{appointment.Servicio} ({appointment.EstadoDisplay})",
                 _locService.GetString("Close"),
                 null,
                 _locService.GetString("Citas_Reprogramar"),
@@ -228,9 +252,11 @@ public partial class CitasViewModel : ObservableObject
     private async Task MostrarDetallesAsync(AppointmentDto appointment)
     {
         string notas = appointment.Notas ?? _locService.GetString("Citas_Ninguna");
-        string details = _locService.CurrentLanguage == "EN"
-            ? $"Date: {appointment.DisplayFechaHora}\nStatus: {appointment.Estado}\nSpecialist: {appointment.OptometraNombre}\nNotes: {notas}"
-            : $"Fecha: {appointment.DisplayFechaHora}\nEstado: {appointment.Estado}\nEspecialista: {appointment.OptometraNombre}\nNotas: {notas}";
+        string details =
+            $"{_locService.GetString("Citas_Detail_Date")}: {appointment.DisplayFechaHoraLocalized}\n" +
+            $"{_locService.GetString("Citas_Detail_Status")}: {appointment.EstadoDisplay}\n" +
+            $"{_locService.GetString("Citas_Detail_Specialist")}: {appointment.OptometraDisplay}\n" +
+            $"{_locService.GetString("Citas_Detail_Notes")}: {notas}";
 
         await Shell.Current.DisplayAlert(
             appointment.Servicio,

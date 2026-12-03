@@ -607,7 +607,7 @@ public class ApiService : IApiService
 
     public async Task<string> AskChatBotAsync(string mensaje, List<ChatMessageDto>? history = null)
     {
-        if (string.IsNullOrWhiteSpace(mensaje)) return "Por favor escribe una consulta.";
+        if (string.IsNullOrWhiteSpace(mensaje)) return LocalizationService.Instance.GetString("Chat_EmptyPrompt");
 
         string userText = mensaje.Trim();
 
@@ -626,7 +626,7 @@ public class ApiService : IApiService
 
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
             {
-                return "Has alcanzado el límite de consultas del asistente inteligente. Por favor espera un momento antes de volver a consultar.";
+                return LocalizationService.Instance.GetString("Chat_RateLimit");
             }
 
             if (response.IsSuccessStatusCode)

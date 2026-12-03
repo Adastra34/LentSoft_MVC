@@ -138,7 +138,7 @@
                                             BackgroundColor="{Binding BadgeBackgroundColor}"
                                             Padding="12,6"
                                             VerticalOptions="Center">
-                                        <Label Text="{Binding Estado}"
+                                        <Label Text="{Binding EstadoDisplay}"
                                                TextColor="{Binding BadgeTextColor}"
                                                FontSize="11"
                                                FontAttributes="Bold"/>
@@ -309,7 +309,7 @@
                                                 StrokeShape="RoundRectangle 10"
                                                 Padding="10,4"
                                                 VerticalOptions="Start">
-                                            <Label Text="{Binding SelectedInvoice.Estado}"
+                                            <Label Text="{Binding SelectedInvoice.EstadoDisplay}"
                                                    FontSize="11"
                                                    FontAttributes="Bold"
                                                    TextColor="{Binding SelectedInvoice.BadgeTextColor}"/>
@@ -447,7 +447,7 @@
                                         </HorizontalStackLayout>
                                         <HorizontalStackLayout Spacing="4">
                                             <Label Text="{Binding [Facturas_Detalle_Rango], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" FontAttributes="Bold" TextColor="#713F12"/>
-                                            <Label Text="{Binding SelectedInvoice.DisplayRangoDian}" FontSize="11" TextColor="#713F12"/>
+                                            <Label Text="{Binding SelectedInvoice.DisplayRangoDianLocalized}" FontSize="11" TextColor="#713F12"/>
                                         </HorizontalStackLayout>
                                         <Label Text="{Binding [Facturas_Detalle_Cufe], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" FontAttributes="Bold" TextColor="#713F12"/>
                                         <Label Text="{Binding SelectedInvoice.DisplayCufe}" FontSize="10" TextColor="#374151" LineBreakMode="CharacterWrap"/>

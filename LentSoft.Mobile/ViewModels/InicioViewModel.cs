@@ -85,6 +85,16 @@ public partial class InicioViewModel : ObservableObject
         {
             CurrentDate = char.ToUpper(CurrentDate[0]) + CurrentDate.Substring(1);
         }
+
+        if (ProximaCita != null)
+        {
+            OnPropertyChanged(nameof(ProximaCita));
+        }
+
+        if (UltimaFactura != null)
+        {
+            OnPropertyChanged(nameof(UltimaFactura));
+        }
     }
 
     [RelayCommand]

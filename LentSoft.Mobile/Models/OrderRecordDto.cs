@@ -27,8 +27,31 @@ public class OrderRecordDto
     {
         get
         {
-            if (Items == null || Items.Count == 0) return "Sin productos";
+            if (Items == null || Items.Count == 0) return Services.LocalizationService.Instance.GetString("Order_NoProducts");
             return string.Join(", ", Items.Select(i => $"{i.Cantidad}x {i.Product?.Nombre}"));
+        }
+    }
+
+    public string StatusDisplay
+    {
+        get
+        {
+            var loc = Services.LocalizationService.Instance;
+            return (StatusRaw ?? string.Empty).Trim().ToLowerInvariant() switch
+            {
+                "pendiente" => loc.GetString("Status_Order_Pending"),
+                "procesando" => loc.GetString("Status_Order_Processing"),
+                "enviado" => loc.GetString("Status_Order_Shipped"),
+                "entregado" => loc.GetString("Status_Order_Delivered"),
+                "cancelado" => loc.GetString("Status_Order_Canceled"),
+                "pagado" => loc.GetString("Status_Order_Paid"),
+                "" => string.IsNullOrWhiteSpace(Status) || Status.Equals("Pendiente", StringComparison.OrdinalIgnoreCase)
+                    ? loc.GetString("Status_Order_Pending")
+                    : Status.Equals("En Proceso", StringComparison.OrdinalIgnoreCase)
+                        ? loc.GetString("Status_Order_Processing")
+                        : Status,
+                _ => !string.IsNullOrWhiteSpace(Status) ? Status : StatusRaw!
+            };
         }
     }
 }

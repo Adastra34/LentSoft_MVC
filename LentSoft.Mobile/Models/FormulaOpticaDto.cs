@@ -104,9 +104,30 @@ public class FormulaOpticaDto
     public string DisplayDistanciaPupilar => string.IsNullOrWhiteSpace(DistanciaPupilar) ? "—" : DistanciaPupilar;
     public string DisplayFechaEmision => string.IsNullOrWhiteSpace(Fecha) ? "—" : Fecha;
     public string DisplayFechaVencimiento => string.IsNullOrWhiteSpace(FechaVencimiento) ? "—" : FechaVencimiento;
-    public string DisplayObservaciones => string.IsNullOrWhiteSpace(Observaciones) ? "Sin observaciones adicionales." : Observaciones;
+    public string DisplayObservaciones => string.IsNullOrWhiteSpace(Observaciones)
+        ? Services.LocalizationService.Instance.GetString("Formula_NoObservations")
+        : Observaciones;
     public string DoctorDisplay => string.IsNullOrWhiteSpace(OptometraNombre) ? "Especialista en Optometría" : OptometraNombre;
     public string TipoLenteDisplay => string.IsNullOrWhiteSpace(TipoLente) ? "Monofocal" : TipoLente;
+
+    public string VigenciaBadgeDisplay
+    {
+        get
+        {
+            var loc = Services.LocalizationService.Instance;
+            if (IsVencida) return loc.GetString("Formula_Status_Expired");
+            if (IsProximaAVencer) return string.Format(loc.GetString("Formula_Status_ExpiresIn"), DiasParaVencer);
+            return loc.GetString("Formula_Status_Valid");
+        }
+    }
+
+    public string DoctorDisplayLocalized => string.IsNullOrWhiteSpace(OptometraNombre)
+        ? Services.LocalizationService.Instance.GetString("Formula_DefaultDoctor")
+        : OptometraNombre;
+
+    public string TipoLenteDisplayLocalized => string.IsNullOrWhiteSpace(TipoLente)
+        ? Services.LocalizationService.Instance.GetString("Formula_DefaultLensType")
+        : TipoLente;
 
     public bool TieneAdicion => !string.IsNullOrWhiteSpace(AdicionOD) || !string.IsNullOrWhiteSpace(AdicionOI);
     public bool TieneObservaciones => !string.IsNullOrWhiteSpace(Observaciones);

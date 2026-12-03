@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -91,8 +92,18 @@ public partial class AgendarCitaViewModel : ObservableObject
     {
         _apiService = apiService;
         _locService = locService;
+        _locService.LanguageChanged += OnLanguageChanged;
         InitializeDates();
         UpdateTitles();
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            UpdateTitles();
+            UpdateValidationHints();
+        });
     }
 
     private void UpdateTitles()
@@ -177,48 +188,49 @@ public partial class AgendarCitaViewModel : ObservableObject
     private void UpdateValidationHints()
     {
         var now = ObtenerAhoraColombia();
+        var culture = _locService.CurrentLanguage == "EN" ? new CultureInfo("en-US") : new CultureInfo("es-CO");
 
         // Validación de Fecha
         if (SelectedDate.Date < now.Date)
         {
-            DateValidationHint = "No puedes seleccionar una fecha anterior al día de hoy.";
+            DateValidationHint = _locService.GetString("Agendar_Hint_PastDate");
             DateHintColor = "#DC2626";
         }
         else if (SelectedDate.DayOfWeek == DayOfWeek.Sunday)
         {
-            DateValidationHint = "Los domingos no hay atención (Atendemos de Lunes a Sábado).";
+            DateValidationHint = _locService.GetString("Agendar_Hint_Sunday");
             DateHintColor = "#DC2626";
         }
         else if (SelectedDate.Date == now.Date && now.Hour >= 17)
         {
-            DateValidationHint = "La clínica ya cerró citas por el día de hoy (última cita a las 5:00 p.m.).";
+            DateValidationHint = _locService.GetString("Agendar_Hint_ClosedToday");
             DateHintColor = "#DC2626";
         }
         else if (SelectedDate.Date == now.Date)
         {
-            DateValidationHint = $"Cita para hoy (debe ser posterior a las {now:hh:mm tt})";
+            DateValidationHint = string.Format(_locService.GetString("Agendar_Hint_TodayAfter"), now.ToString("hh:mm tt", culture));
             DateHintColor = "#D97706";
         }
         else
         {
-            DateValidationHint = $"{SelectedDate:dddd, dd MMMM yyyy}";
+            DateValidationHint = SelectedDate.ToString("dddd, dd MMMM yyyy", culture);
             DateHintColor = "#2FBF71";
         }
 
         // Validación de Hora (8:00 a.m. a 6:00 p.m., cita dura 60 min -> última cita a las 5:00 p.m.)
         if (SelectedTime < TimeSpan.FromHours(8) || SelectedTime + TimeSpan.FromMinutes(60) > TimeSpan.FromHours(18))
         {
-            TimeValidationHint = "Horario fuera de servicio (Atención: 8:00 a.m. a 6:00 p.m., última cita 5:00 p.m.)";
+            TimeValidationHint = _locService.GetString("Agendar_Hint_OutOfHours");
             TimeHintColor = "#DC2626";
         }
         else if (SelectedDate.Date == now.Date && SelectedTime <= now.TimeOfDay)
         {
-            TimeValidationHint = $"Hora ya pasada hoy. Debe ser posterior a las {now:hh:mm tt}.";
+            TimeValidationHint = string.Format(_locService.GetString("Agendar_Hint_PastTime"), now.ToString("hh:mm tt", culture));
             TimeHintColor = "#DC2626";
         }
         else
         {
-            TimeValidationHint = "Horario disponible para atención";
+            TimeValidationHint = _locService.GetString("Agendar_Hint_TimeAvailable");
             TimeHintColor = "#2FBF71";
         }
     }
