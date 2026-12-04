@@ -142,10 +142,10 @@ Reglas estrictas:
     public async Task<string> GetResponseAsync(string userMessage, List<ChatMessageDto> history, string? userName)
     {
         var apiKey = _configuration["Gemini:ApiKey"]?.Trim();
-        if (string.IsNullOrWhiteSpace(apiKey))
+        if (!IsValidConfiguredApiKey(apiKey))
         {
-            _logger.LogError("La API key de Gemini no está configurada.");
-            return "Lo siento, el asistente virtual no está disponible en este momento. Por favor contacta a soporte.";
+            _logger.LogWarning("La API key de Gemini no está configurada o es un marcador de posición; usando asistente local basado en catálogo.");
+            return await BuildLocalAssistantResponseAsync(userMessage, userName);
         }
 
         var client = _httpClientFactory.CreateClient("Gemini");
@@ -203,7 +203,7 @@ Reglas estrictas:
         var jsonContent = JsonSerializer.Serialize(requestBody, jsonOptions);
         var httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-        var model = _configuration["Gemini:Model"] ?? "gemini-3.6-flash";
+        var model = _configuration["Gemini:Model"] ?? "gemini-2.0-flash";
         var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
 
         try
@@ -213,8 +213,8 @@ Reglas estrictas:
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError("Error de Gemini API — Status: {Status}, Body: {Body}", response.StatusCode, responseBody);
-                throw new HttpRequestException($"Gemini API respondió con código {(int)response.StatusCode}");
+                _logger.LogWarning("Gemini API no disponible ({Status}), usando asistente local de respaldo. Body: {Body}", response.StatusCode, responseBody);
+                return await BuildLocalAssistantResponseAsync(userMessage, userName);
             }
 
             var geminiResponse = JsonSerializer.Deserialize<GeminiResponse>(responseBody, new JsonSerializerOptions
@@ -226,22 +226,195 @@ Reglas estrictas:
 
             if (string.IsNullOrEmpty(text))
             {
-                _logger.LogWarning("Gemini API devolvió una respuesta vacía. Body: {Body}", responseBody);
-                return "Lo siento, no pude generar una respuesta en este momento. ¿Podrías intentar de nuevo?";
+                _logger.LogWarning("Gemini API devolvió una respuesta vacía; usando asistente local de respaldo.");
+                return await BuildLocalAssistantResponseAsync(userMessage, userName);
             }
 
             return text;
         }
-        catch (TaskCanceledException ex)
+        catch (Exception ex) when (ex is TaskCanceledException or HttpRequestException or JsonException)
         {
-            _logger.LogError(ex, "Timeout al llamar a Gemini API");
-            throw;
+            _logger.LogWarning(ex, "Error al consultar Gemini API; usando asistente local de respaldo.");
+            return await BuildLocalAssistantResponseAsync(userMessage, userName);
         }
-        catch (HttpRequestException ex)
+    }
+
+    private static bool IsValidConfiguredApiKey(string? apiKey) =>
+        !string.IsNullOrWhiteSpace(apiKey)
+        && !apiKey.StartsWith("CONFIGURAR", StringComparison.OrdinalIgnoreCase);
+
+    private async Task<string> BuildLocalAssistantResponseAsync(string userMessage, string? userName)
+    {
+        var greetingPrefix = string.IsNullOrWhiteSpace(userName)
+            ? "¡Hola!"
+            : $"¡Hola, {userName}!";
+
+        var normalized = NormalizeText(userMessage);
+        var tokens = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (IsGreetingOnly(normalized, tokens))
         {
-            _logger.LogError(ex, "Error HTTP al llamar a Gemini API");
-            throw;
+            return $"{greetingPrefix} Soy Morgana, tu asesora de LentSoft. Puedo ayudarte con:\n" +
+                   "- Catálogo de productos, precios, ofertas y disponibilidad\n" +
+                   "- Cómo agendar, reprogramar o cancelar citas con optómetra\n" +
+                   "- Consulta de facturas, pedidos y fórmula óptica\n" +
+                   "- Prueba virtual de monturas y horarios de atención\n\n" +
+                   "¿Sobre qué tema te gustaría consultar?";
         }
+
+        if (ContainsAny(normalized, "horario", "hora", "atienden", "abierto", "sabado", "domingo"))
+        {
+            return "Nuestros horarios de atención son:\n" +
+                   "- Citas optométricas y atención presencial: lunes a sábado de 8:00 a.m. a 6:00 p.m. (domingos no laborables).\n" +
+                   "- Tienda virtual: disponible las 24 horas para explorar el catálogo y hacer compras.";
+        }
+
+        if (ContainsAny(normalized, "cita", "citas", "optometra", "examen", "reprogramar", "agendar"))
+        {
+            return "Para gestionar tus citas con optómetra en la app:\n" +
+                   "- Entra a la pestaña Citas y toca Agendar nueva cita para elegir servicio, fecha y hora disponible.\n" +
+                   "- Desde esa misma sección puedes consultar, reprogramar o cancelar tus citas activas.\n" +
+                   "- Horario de atención clínica: lunes a sábado de 8:00 a.m. a 6:00 p.m.";
+        }
+
+        if (ContainsAny(normalized, "factura", "facturas", "pdf", "comprobante"))
+        {
+            return "Puedes consultar tus facturas electrónicas en la pestaña Facturas (requiere haber iniciado sesión). Allí verás el estado de cada factura, el detalle de ítems y la opción para ver o descargar su comprobante.";
+        }
+
+        if (ContainsAny(normalized, "formula", "receta", "graduacion", "miopia", "astigmatismo", "ojos", "vista", "salud visual"))
+        {
+            return "Puedes revisar tu fórmula óptica registrada ingresando a la pestaña Perfil. Si necesitas actualizar tu graduación o tienes molestias visuales, te recomiendo agendar un examen en la pestaña Citas con nuestros optómetras.";
+        }
+
+        if (ContainsAny(normalized, "pedido", "pedidos", "carrito", "comprar", "compra", "pago", "envio", "checkout"))
+        {
+            return "Para comprar en LentSoft:\n" +
+                   "- Explora el catálogo en la pestaña Tienda y agrega los productos al carrito.\n" +
+                   "- Abre el carrito para completar el checkout y elegir tu método de pago.\n" +
+                   "- Luego puedes hacer seguimiento del estado de tu pedido en la sección de pedidos/facturas.";
+        }
+
+        if (ContainsAny(normalized, "realidad aumentada", "prueba virtual", "probarme", "camara", "ar"))
+        {
+            return "LentSoft cuenta con prueba virtual mediante realidad aumentada (AR) usando la cámara en la plataforma web, ideal para ver cómo lucen las monturas y lentes de sol antes de comprar.";
+        }
+
+        // Búsqueda inteligente en el catálogo real de productos
+        var activeProducts = await _dbContext.Products
+            .AsNoTracking()
+            .Where(p => p.Activo)
+            .OrderBy(p => p.Categoria)
+            .ThenBy(p => p.Nombre)
+            .ToListAsync();
+
+        var culture = new CultureInfo("es-CO");
+        bool asksForDiscounts = ContainsAny(normalized, "descuento", "oferta", "promo", "barato", "economico");
+
+        var searchTerms = tokens
+            .Where(t => t.Length >= 3 && !StopWords.Contains(t))
+            .ToList();
+
+        var matched = activeProducts.Where(p =>
+        {
+            if (asksForDiscounts && !(p.PrecioDescuento.HasValue && p.PrecioDescuento.Value < p.Precio))
+                return false;
+
+            if (searchTerms.Count == 0)
+                return true;
+
+            var haystack = NormalizeText($"{p.Nombre} {p.Categoria} {p.Marca} {p.Estilo} {p.Material} {p.Color} {p.Proteccion} {p.Descripcion}");
+            return searchTerms.Any(term => haystack.Contains(term, StringComparison.Ordinal));
+        }).ToList();
+
+        bool isProductIntent = ContainsAny(normalized,
+            "producto", "productos", "catalogo", "tienen", "venden", "disponible", "disponibles",
+            "montura", "monturas", "lente", "lentes", "gafa", "gafas", "sol", "contacto",
+            "accesorio", "accesorios", "precio", "precios", "cuesta", "vale", "stock")
+            || asksForDiscounts
+            || matched.Count > 0;
+
+        if (isProductIntent)
+        {
+            if (activeProducts.Count == 0)
+            {
+                return "En este momento no hay productos activos registrados en el catálogo. Puedes revisar la pestaña Tienda o contactar a soporte.";
+            }
+
+            var toShow = matched.Count > 0 ? matched : activeProducts;
+            var categories = activeProducts.Select(p => p.Categoria).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().ToList();
+
+            var sb = new StringBuilder();
+            if (asksForDiscounts && matched.Count == 0)
+            {
+                sb.AppendLine("Actualmente no encontré productos con descuento activo, pero estos son nuestros productos disponibles:");
+                toShow = activeProducts;
+            }
+            else if (matched.Count > 0 && matched.Count < activeProducts.Count)
+            {
+                sb.AppendLine($"Encontré {matched.Count} producto(s) relacionado(s) con tu consulta:");
+            }
+            else
+            {
+                sb.AppendLine($"Tenemos {activeProducts.Count} productos activos en categorías como {string.Join(", ", categories)}. Algunos destacados son:");
+            }
+
+            foreach (var p in toShow.Take(8))
+            {
+                var precio = $"${p.Precio.ToString("N0", culture)} COP";
+                var precioTexto = p.PrecioDescuento.HasValue && p.PrecioDescuento.Value < p.Precio
+                    ? $"${p.PrecioDescuento.Value.ToString("N0", culture)} COP (antes {precio})"
+                    : precio;
+                var stockTexto = p.Stock > 0 ? $"Stock: {p.Stock}" : "Agotado";
+                var marca = !string.IsNullOrWhiteSpace(p.Marca) ? $" · {p.Marca}" : string.Empty;
+
+                sb.AppendLine($"- {p.Nombre}{marca} ({p.Categoria}): {precioTexto} | {stockTexto}");
+            }
+
+            if (toShow.Count > 8)
+            {
+                sb.AppendLine($"- ...y {toShow.Count - 8} producto(s) más en la pestaña Tienda.");
+            }
+
+            sb.Append("Si buscas una marca, color o categoría específica, escríbeme y con gusto te muestro más detalles.");
+            return sb.ToString();
+        }
+
+        return $"{greetingPrefix} Solo puedo ayudarte con temas relacionados a LentSoft, como nuestro catálogo de productos, precios, citas con optómetra, facturas, pedidos o fórmula óptica.\n" +
+               "Por ejemplo, puedes preguntarme: \"¿Qué monturas tienen?\", \"¿Cómo agendo una cita?\" o \"¿Dónde veo mis facturas?\".";
+    }
+
+    private static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
+    {
+        "que", "cual", "cuales", "como", "donde", "cuando", "cuanto", "cuantos", "tienen", "tiene",
+        "venden", "vende", "hay", "para", "con", "sin", "los", "las", "unos", "unas", "del", "por",
+        "una", "uno", "sobre", "quiero", "necesito", "busco", "ver", "mostrar", "productos", "producto",
+        "catalogo", "precio", "precios", "lentsoft", "morgana", "hola", "buenos", "buenas", "dias",
+        "tardes", "noches", "favor", "gracias", "puedo", "puede", "pueden", "esta", "estan"
+    };
+
+    private static string NormalizeText(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+        var decomposed = input.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(decomposed.Length);
+        foreach (var ch in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+            {
+                sb.Append(char.IsLetterOrDigit(ch) || char.IsWhiteSpace(ch) ? ch : ' ');
+            }
+        }
+        return sb.ToString().Normalize(NormalizationForm.FormC);
+    }
+
+    private static bool ContainsAny(string text, params string[] keywords) =>
+        keywords.Any(k => text.Contains(k, StringComparison.Ordinal));
+
+    private static bool IsGreetingOnly(string normalized, string[] tokens)
+    {
+        if (tokens.Length == 0 || tokens.Length > 4) return false;
+        return tokens.All(t => t is "hola" or "buenos" or "buenas" or "dias" or "tardes" or "noches" or "hey" or "saludos" or "hi" or "hello" or "morgana");
     }
 
     // ── DTOs internos para serialización/deserialización de Gemini API ──

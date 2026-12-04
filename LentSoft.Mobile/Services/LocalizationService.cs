@@ -41,6 +41,8 @@ public class LocalizationService : ILocalizationService, INotifyPropertyChanged
             ["Error"] = "Error",
             ["Error_Timeout"] = "El servidor tardó demasiado en responder (más de 15 segundos). Intenta de nuevo.",
             ["Error_NoConnection"] = "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.",
+            ["NoInternet_Title"] = "Sin conexión a internet",
+            ["NoInternet_Message"] = "No hay conexión a internet en este momento. Por favor busca una red Wi-Fi con internet o usa tus datos móviles para continuar.",
             ["Error_Generic"] = "Ocurrió un error. Por favor intenta de nuevo.",
 
             // Login
@@ -443,6 +445,8 @@ public class LocalizationService : ILocalizationService, INotifyPropertyChanged
             ["Error"] = "Error",
             ["Error_Timeout"] = "The server took too long to respond (more than 15 seconds). Please try again.",
             ["Error_NoConnection"] = "No connection to the server. Check your internet connection and try again.",
+            ["NoInternet_Title"] = "No internet connection",
+            ["NoInternet_Message"] = "There is no internet connection right now. Please connect to a Wi-Fi network or turn on mobile data to continue.",
             ["Error_Generic"] = "An error occurred. Please try again.",
 
             // Login

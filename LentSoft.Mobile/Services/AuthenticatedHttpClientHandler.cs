@@ -8,15 +8,30 @@ public class AuthenticatedHttpClientHandler : DelegatingHandler
 {
     private readonly IAuthStorageService _storageService;
     private readonly IServiceProvider _serviceProvider;
+    private readonly INetworkAlertService _networkAlertService;
 
-    public AuthenticatedHttpClientHandler(IAuthStorageService storageService, IServiceProvider serviceProvider)
+    public AuthenticatedHttpClientHandler(
+        IAuthStorageService storageService,
+        IServiceProvider serviceProvider,
+        INetworkAlertService networkAlertService)
     {
         _storageService = storageService;
         _serviceProvider = serviceProvider;
+        _networkAlertService = networkAlertService;
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        if (!_networkAlertService.HasInternet)
+        {
+            _ = _networkAlertService.NotifyNoInternetOnActionAsync();
+            string noInternetMsg = LocalizationService.Instance.GetString("NoInternet_Message");
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new { message = noInternetMsg }), System.Text.Encoding.UTF8, "application/json")
+            };
+        }
+
         var token = await _storageService.GetTokenAsync();
         if (!string.IsNullOrWhiteSpace(token))
         {
@@ -43,7 +58,10 @@ public class AuthenticatedHttpClientHandler : DelegatingHandler
         }
         catch (HttpRequestException)
         {
-            string noConnMsg = LocalizationService.Instance.GetString("Error_NoConnection");
+            _ = _networkAlertService.NotifyNoInternetOnActionAsync();
+            string noConnMsg = _networkAlertService.HasInternet
+                ? LocalizationService.Instance.GetString("Error_NoConnection")
+                : LocalizationService.Instance.GetString("NoInternet_Message");
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
                 Content = new StringContent(JsonSerializer.Serialize(new { message = noConnMsg }), System.Text.Encoding.UTF8, "application/json")
@@ -51,7 +69,10 @@ public class AuthenticatedHttpClientHandler : DelegatingHandler
         }
         catch (Exception)
         {
-            string noConnMsg = LocalizationService.Instance.GetString("Error_NoConnection");
+            _ = _networkAlertService.NotifyNoInternetOnActionAsync();
+            string noConnMsg = _networkAlertService.HasInternet
+                ? LocalizationService.Instance.GetString("Error_NoConnection")
+                : LocalizationService.Instance.GetString("NoInternet_Message");
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             {
                 Content = new StringContent(JsonSerializer.Serialize(new { message = noConnMsg }), System.Text.Encoding.UTF8, "application/json")

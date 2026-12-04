@@ -5,11 +5,13 @@ namespace LentSoft.Mobile;
 public partial class App : Application
 {
     private readonly IAuthStorageService _storageService;
+    private readonly INetworkAlertService _networkAlertService;
 
-    public App(IAuthStorageService storageService)
+    public App(IAuthStorageService storageService, INetworkAlertService networkAlertService)
     {
         InitializeComponent();
         _storageService = storageService;
+        _networkAlertService = networkAlertService;
 
         // Cargar idioma persistido
         try
@@ -41,6 +43,7 @@ public partial class App : Application
 
         window.Created += (s, e) =>
         {
+            _networkAlertService.StartMonitoring();
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 try
@@ -51,6 +54,8 @@ public partial class App : Application
                     }
                 }
                 catch { }
+
+                await _networkAlertService.CheckInitialConnectivityAsync();
             });
         };
 

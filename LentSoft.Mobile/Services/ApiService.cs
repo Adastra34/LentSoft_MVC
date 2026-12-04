@@ -629,6 +629,14 @@ public class ApiService : IApiService
                 return LocalizationService.Instance.GetString("Chat_RateLimit");
             }
 
+            if (response.StatusCode == HttpStatusCode.ServiceUnavailable || response.StatusCode == HttpStatusCode.GatewayTimeout)
+            {
+                var errMsg = await TryExtractMessageAsync(response);
+                return string.IsNullOrWhiteSpace(errMsg)
+                    ? LocalizationService.Instance.GetString("Chat_ErrConexion")
+                    : errMsg;
+            }
+
             if (response.IsSuccessStatusCode)
             {
                 using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
